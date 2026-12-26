@@ -46,7 +46,7 @@ button{cursor:pointer;background:none;border:0;padding:0;text-align:inherit;touc
 .voce .sx{width:48px;flex:none;text-align:center;font-family:var(--num);line-height:1.05}
 .voce .sx b{display:block;font-size:23px;font-weight:700}.voce .sx span{font-size:13px;color:var(--fumo)}
 .voce p{overflow-wrap:anywhere}
-.bt{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:15px;font-weight:600;background:var(--blu);color:#fff;text-decoration:none}
+.bt{text-align:center;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:15px;font-weight:600;background:var(--blu);color:#fff;text-decoration:none}
 .bt.sec{background:rgba(143,185,255,.14);color:var(--bianco)}.bt.largo{width:100%}.bt.male{background:rgba(255,122,122,.14);color:#ffb3b3}
 .bt:active,.voce:active,.chip:active{opacity:.7}
 .bottoni{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}.bottoni .bt{flex:1}
@@ -124,10 +124,29 @@ option{color:#000}
 .maglie{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:4px 0 8px}.maglie>div{display:flex;align-items:center;gap:11px;min-width:0}.maglie .stemma{width:58px;height:58px;border-radius:16px}
 .maglie p{line-height:1.2;font-size:15px;min-width:0}.maglie span{display:block;font-size:13px;margin-top:2px}.maglie.grandi{margin:0 0 24px}.maglie.grandi .stemma{width:72px;height:72px;border-radius:20px}
 .frase{font-size:31px;line-height:1.08;margin-top:6px;text-wrap:balance}
+.settecibo{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:18px}.settecibo button{text-align:center;padding:9px 0 8px;border-radius:14px;background:rgba(143,185,255,.07);min-height:70px}.settecibo b{display:block;font-size:19px}
+.settecibo button[aria-pressed=true]{background:var(--bianco);color:#04102e}.settecibo button[aria-pressed=true] .fumo{color:#40507a}.tacche{display:flex;gap:3px;justify-content:center;height:6px;margin-top:3px}.tacche i{width:5px;height:5px;border-radius:50%;background:var(--blu)}
+.punti:not(span){margin:10px 0 0;padding-left:20px}.punti li,.passi li{margin-top:7px}.passi{margin:10px 0 0;padding-left:22px}.passi li::marker{font-family:var(--num);font-weight:700;color:var(--ghiaccio)}
 .pasti{list-style:none;margin:16px 0 22px;padding:0}.pasti li{display:flex;align-items:center;gap:14px;padding:13px 0;border-top:1px solid rgba(143,185,255,.12)}.pasti li:first-child{border-top:0}
 .pasti .n{width:58px;font-size:21px;flex:none;color:var(--fumo)}.pasti .ora .n{color:var(--ghiaccio)}.pasti .ora h3{font-size:18px}
 .sfondo{width:190px;aspect-ratio:1290/2796;margin:0 auto;border-radius:28px;overflow:hidden;background:#000;box-shadow:0 0 0 1px var(--bordo)}.sfondo img{width:100%;height:100%;display:block}
 summary{min-height:44px;display:flex;align-items:center;color:var(--ghiaccio);font-weight:600;cursor:pointer}
+
+/* mattina */
+.mt{position:fixed;inset:0;z-index:12;background:radial-gradient(120% 60% at 50% 36%,#071a55 0,#030a22 48%,#000 80%);display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 12px) 22px calc(env(safe-area-inset-bottom) + 22px);overflow:auto;animation:accendi .7s ease-out}
+.mt>*{width:100%;max-width:500px;margin-inline:auto}.mt.via{transition:.46s cubic-bezier(.5,0,.8,.4);transform:translateY(-14%) scale(.7);opacity:0;border-radius:60px}@keyframes accendi{from{opacity:0}}
+.nucleo{flex:1 1 300px;min-height:230px;position:relative}.nucleo canvas{position:absolute;inset:0;width:100%;height:100%}.centro{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none}
+.parola{font:700 33px/1.05 var(--num);max-width:200px;text-shadow:0 2px 18px #000}.conta{font:700 92px/.9 var(--num);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.mt h1{font-size:32px}.trattini{display:flex;gap:6px;margin-bottom:16px}.trattini i{height:4px;flex:1;border-radius:2px;background:rgba(143,185,255,.18)}.trattini i.si{background:var(--ghiaccio)}.mt .chip{min-height:42px}
+.cursore{-webkit-appearance:none;appearance:none;width:100%;height:64px;min-height:0;margin:14px 0 2px;padding:0;border:0;background:none;touch-action:pan-y}
+.cursore::-webkit-slider-runnable-track{height:14px;border-radius:7px;background:linear-gradient(90deg,var(--blu),var(--ghiaccio)) 0/var(--p) 100% no-repeat,rgba(143,185,255,.16)}
+.cursore::-webkit-slider-thumb{-webkit-appearance:none;width:46px;height:46px;margin-top:-16px;border-radius:50%;background:#fff;border:0;box-shadow:0 0 0 8px rgba(156,199,255,.16),0 0 34px rgba(91,147,255,.95)}
+.cursore::-moz-range-track{height:14px;border-radius:7px;background:rgba(143,185,255,.16)}.cursore::-moz-range-thumb{width:46px;height:46px;border-radius:50%;background:#fff;border:0}
+.stato.verde{--c:var(--ok)}.stato.giallo{--c:var(--medio)}.stato.rosso{--c:var(--stop)}.stato{border-color:color-mix(in srgb,var(--c) 42%,transparent)}
+.anello{width:84px;height:84px;flex:none}.anello circle{fill:none;stroke:rgba(143,185,255,.14);stroke-width:7}.anello .v{stroke:var(--c);stroke-linecap:round;transform:rotate(-90deg);transform-origin:center}.anello text{font:700 27px var(--num);fill:#fff}
+.settimana7{display:flex;gap:7px;align-items:flex-end;height:62px;margin-top:14px}.settimana7 span{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px}.settimana7 i{width:100%;max-width:26px;border-radius:5px;background:rgba(143,185,255,.16)}.settimana7 .verde{background:var(--ok)}.settimana7 .giallo{background:var(--medio)}.settimana7 .rosso{background:var(--stop)}.settimana7 small{color:var(--fumo);font-size:12px}
+.bolla{width:54px;height:54px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 30%,#fff 0,#9cc7ff 18%,#2f6bff 52%,#071a55 100%);box-shadow:0 0 28px rgba(91,147,255,.8)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
 /* benvenuto e modalita gara */
 .pieno{position:fixed;inset:0;z-index:10;background:radial-gradient(130% 70% at 50% 110%,#1546d8 0,#071a55 40%,#000 78%);overflow:auto;padding:calc(env(safe-area-inset-top) + 24px) 24px calc(env(safe-area-inset-bottom) + 24px);display:flex;flex-direction:column}

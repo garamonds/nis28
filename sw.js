@@ -1,6 +1,6 @@
 // Rete prima, copia salvata se manca la connessione: l'app si apre anche in palestra senza campo.
-const CACHE = 'nis28-v2';
-const BASE = ['./', 'index.html', 'stile.css', 'app.js', 'cibo.js', 'frasi.js', 'manifest.webmanifest', 'font/saira-500.woff2', 'font/saira-700.woff2',
+const CACHE = 'nis28-v3';
+const BASE = ['./', 'index.html', 'stile.css', 'app.js', 'cibo.js', 'frasi.js', 'mattina.js', 'manifest.webmanifest', 'font/saira-500.woff2', 'font/saira-700.woff2',
   'icone/icona.svg', 'icone/icona-180.png', 'icone/icona-192.png', 'icone/biancoverde.png', 'icone/marocco.png', 'dati/frasi.json', 'dati/gare.json', 'dati/risultati.json', 'dati/qualifica.json', 'dati/instagram.json'];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE)).then(() => self.skipWaiting())));

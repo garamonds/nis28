@@ -1,134 +1,104 @@
 'use strict';
-/* Alimentazione: orari calcolati sugli allenamenti, idee da scegliere, lista della spesa. Niente calorie, niente peso. */
-const EVITA = { carne: 'Carne', pesce: 'Pesce', latte: 'Latticini', uova: 'Uova', glutine: 'Glutine', noci: 'Frutta secca', legumi: 'Legumi' };
-/* [nome, contiene, spesa] */
-const PIATTI = {
-  colazione: [
-    ['Yogurt greco, avena, frutti di bosco e miele', 'latte glutine', 'yogurt greco,avena,frutti di bosco,miele'],
-    ['Pane tostato, uova strapazzate e un\'arancia', 'glutine uova', 'pane,uova,arance'],
-    ['Porridge con banana e mandorle', 'latte glutine noci', 'avena,latte,banane,mandorle'],
-    ['Msemen con miele, yogurt e frutta', 'glutine latte', 'msemen,miele,yogurt,frutta di stagione'],
-    ['Pane, ricotta, marmellata e una pera', 'glutine latte', 'pane,ricotta,marmellata,pere'],
-    ['Gallette di riso, hummus e un kiwi', 'legumi', 'gallette di riso,hummus,kiwi'],
-    ['Gallette di riso, marmellata, uova sode e frutta', 'uova', 'gallette di riso,marmellata,uova,frutta di stagione'],
-    ['Budino di riso con bevanda vegetale e banana', '', 'riso,bevanda vegetale,banane']],
-  pranzo: [
-    ['Pasta al pomodoro, tonno e insalata', 'glutine pesce', 'pasta,passata di pomodoro,tonno,insalata'],
-    ['Riso basmati, pollo e zucchine', 'carne', 'riso basmati,petto di pollo,zucchine'],
-    ['Cuscus con ceci e verdure', 'glutine legumi', 'cuscus,ceci,carote,zucchine'],
-    ['Piadina con bresaola, squacquerone e rucola, più frutta', 'glutine carne latte', 'piadine,bresaola,squacquerone,rucola,frutta di stagione'],
-    ['Farro con feta, pomodorini e cetrioli', 'glutine latte', 'farro,feta,pomodorini,cetrioli'],
-    ['Riso con salmone e avocado', 'pesce', 'riso,salmone,avocado'],
-    ['Patate, uova e fagiolini', 'uova', 'patate,uova,fagiolini'],
-    ['Pasta di riso con verdure e tofu', 'legumi', 'pasta di riso,verdure miste,tofu'],
-    ['Riso con zucca, olive e semi', '', 'riso,zucca,olive,semi di zucca']],
-  prima: [
-    ['Una banana', '', 'banane'], ['Pane e miele', 'glutine', 'pane,miele'], ['Datteri e qualche galletta', '', 'datteri,gallette di riso'],
-    ['Pane e marmellata', 'glutine', 'pane,marmellata'], ['Barretta di avena', 'glutine', 'barrette di avena'], ['Gallette di riso e miele', '', 'gallette di riso,miele']],
-  dopo: [
-    ['Yogurt da bere e una banana', 'latte', 'yogurt da bere,banane'], ['Latte e cacao con pane', 'latte glutine', 'latte,cacao,pane'],
-    ['Panino con tacchino', 'glutine carne', 'pane,fesa di tacchino'], ['Frullato di frutta e yogurt greco', 'latte', 'yogurt greco,frutta di stagione'],
-    ['Panino con hummus', 'glutine legumi', 'pane,hummus'], ['Gallette, uova sode e frutta', 'uova', 'gallette di riso,uova,frutta di stagione'],
-    ['Frullato di banana e bevanda vegetale, con gallette', '', 'banane,bevanda vegetale,gallette di riso']],
-  merenda: [
-    ['Frutta secca e un frutto', 'noci', 'frutta secca,frutta di stagione'], ['Yogurt e miele', 'latte', 'yogurt,miele'],
-    ['Pane e olio con pomodoro', 'glutine', 'pane,olio extravergine,pomodorini'], ['Hummus e carote', 'legumi', 'hummus,carote'],
-    ['Tè alla menta, datteri e un frutto', '', 'tè verde,menta,datteri,frutta di stagione']],
-  cena: [
-    ['Salmone al forno, patate e broccoli', 'pesce', 'salmone,patate,broccoli'],
-    ['Tajine di pollo con limone e olive, più pane', 'carne glutine', 'cosce di pollo,limoni,olive,pane'],
-    ['Harira con pane', 'legumi glutine', 'lenticchie,ceci,passata di pomodoro,sedano,pane'],
-    ['Frittata di verdure, pane e insalata', 'uova glutine', 'uova,verdure miste,pane,insalata'],
-    ['Orata, riso e spinaci', 'pesce', 'orata,riso,spinaci'],
-    ['Polpette di manzo, purè e carote', 'carne latte uova', 'macinato di manzo,patate,latte,uova,carote'],
-    ['Pasta e fagioli con verdure', 'glutine legumi', 'pasta,fagioli,verdure miste'],
-    ['Tacchino, polenta e verdure al forno', 'carne', 'fesa di tacchino,polenta,verdure miste'],
-    ['Riso, tofu e verdure saltate', 'legumi', 'riso,tofu,verdure miste'],
-    ['Polenta con funghi e verdure al forno', '', 'polenta,funghi,verdure miste']],
-  garaPasto: [
-    ['Riso in bianco, olio e pollo', 'carne', 'riso,olio extravergine,petto di pollo'], ['Pasta al pomodoro leggera e tacchino', 'glutine carne', 'pasta,passata di pomodoro,fesa di tacchino'],
-    ['Pane, miele e yogurt', 'glutine latte', 'pane,miele,yogurt'], ['Riso, olio e una patata lessa', '', 'riso,olio extravergine,patate']],
-  garaFra: [['Sorsi d\'acqua e mezza banana', '', 'banane'], ['Sorsi d\'acqua e un dattero', '', 'datteri'], ['Sorsi d\'acqua e una galletta', '', 'gallette di riso']]
-};
-const CIBOTIPO = {
-  allenamento: ['Giorno di allenamento', 'Energia prima, proteine dopo. Il pasto grande sta lontano dagli attrezzi.'],
-  riposo: ['Giorno di riposo', 'Oggi il corpo costruisce: mangia con regolarità, non di meno.'],
-  gara: ['Giorno di gara', 'Niente di nuovo: solo cose già provate in allenamento.']
-};
-const BORSA = ['Borraccia piena', 'Due banane o datteri', 'Gallette o pane e miele', 'Panino per il dopo', 'Tovagliolo e sacchetto'];
-const inMin = x => { const [h, m] = x.split(':').map(Number); return h * 60 + m; };
-const inOra = n => `${String(Math.floor(n / 60) % 24).padStart(2, '0')}:${String(Math.round(n) % 60).padStart(2, '0')}`;
+/* Cibo: diario di cosa mangia, ricette, piano personale (caricato da file, resta sul telefono). Niente calorie, peso o voti. */
+const EVITA = { uova: 'Uova', latte: 'Latticini', noci: 'Frutta secca', pesce: 'Pesce', carne: 'Carne' };
+const PASTI = { colazione: 'Colazione', pranzo: 'Pranzo', cena: 'Cena', altro: 'Altro' };
+const DOPO = { '': 'Non lo so ancora', piena: 'Piena di energia', normale: 'Normale', scarica: 'Scarica' };
+const CATEG = { tutte: 'Tutte', colazione: 'Colazione', piatto: 'Piatti', zuppa: 'Zuppe', insalata: 'Insalate', dolce: 'Dolci' };
+/* [nome, categoria, minuti, contiene, ingredienti, passi] */
+const RICETTE = [
+  ['Uova strapazzate, avocado e lime', 'colazione', 8, 'uova', '3 uova|mezzo avocado|olio d\'oliva|lime, pepe', 'Sbatti le uova con un pizzico di sale.|Cuocile a fuoco basso con un filo d\'olio, mescolando piano.|Spegni quando sono ancora morbide.|Servile con l\'avocado a fette, lime e pepe.'],
+  ['Omelette ai funghi e prezzemolo', 'colazione', 12, 'uova latte', '3 uova|150 g di funghi|una noce di burro|prezzemolo, aglio', 'Rosola i funghi con poco aglio finché perdono l\'acqua.|Versa le uova sbattute sul burro caldo.|Metti i funghi su una metà e richiudi.|Finisci con il prezzemolo.'],
+  ['Shakshuka agli spinaci', 'colazione', 18, 'uova', '3 uova|300 g di spinaci|1 cipollotto|cumino, olio d\'oliva', 'Appassisci il cipollotto con olio e cumino.|Aggiungi gli spinaci e falli asciugare bene.|Apri tre buchi e rompici le uova.|Copri quattro minuti: il tuorlo resta morbido.'],
+  ['Melanzane al limone, come zaalouk', 'colazione', 30, '', '1 melanzana grande|1 limone|aglio, cumino, prezzemolo|olio d\'oliva', 'Arrostisci la melanzana intera finché cede.|Togli la buccia e schiaccia la polpa.|Scaldala in padella con aglio, cumino e olio.|Spegni e aggiungi limone e prezzemolo.'],
+  ['Yogurt greco, fragole e noci', 'colazione', 4, 'latte noci', '200 g di yogurt greco bianco|una manciata di fragole|noci|cannella', 'Taglia le fragole.|Mettile sullo yogurt con le noci spezzate.|Finisci con la cannella.'],
+  ['Pollo alla curcuma e limone', 'piatto', 30, 'carne', 'cosce di pollo disossate|1 limone|curcuma, aglio|broccoli', 'Massaggia il pollo con curcuma, aglio, limone e olio.|Lascialo riposare dieci minuti.|Griglialo sei minuti per lato.|Servilo con i broccoli al vapore.'],
+  ['Tajine di pollo, carciofi e olive', 'piatto', 50, 'carne', 'cosce di pollo|4 carciofi|una manciata di olive|curcuma, prezzemolo, limone', 'Rosola il pollo con la curcuma.|Copri a metà con acqua e cuoci venti minuti.|Aggiungi carciofi a spicchi e olive.|Altri venti minuti, poi limone e prezzemolo.'],
+  ['Salmone in crosta di noci', 'piatto', 20, 'pesce noci', '1 filetto di salmone|noci tritate|aneto, limone|zucchine', 'Premi noci e aneto sul salmone.|Forno a 200 gradi per dodici minuti.|Intanto griglia le zucchine a nastri.|Condisci tutto con limone e olio.'],
+  ['Orata al forno con finocchi', 'piatto', 35, 'pesce', '1 orata pulita|2 finocchi|1 limone|olio d\'oliva', 'Affetta i finocchi sottili e fanne un letto.|Appoggia l\'orata con il limone dentro.|Forno a 190 gradi per venticinque minuti.|Controlla che la carne si stacchi dalla lisca.'],
+  ['Gamberi, zucchine e aglio', 'piatto', 15, 'pesce', '250 g di gamberi|2 zucchine|aglio, prezzemolo|olio d\'oliva', 'Taglia le zucchine a spaghetti con il pelapatate.|Scotta i gamberi due minuti per lato.|Toglili e salta le zucchine nella stessa padella.|Unisci tutto con il prezzemolo.'],
+  ['Kefta di manzo e melanzane', 'piatto', 30, 'carne', '300 g di macinato di manzo|1 melanzana|cumino, cannella|prezzemolo, cipollotto', 'Impasta la carne con spezie, cipollotto e prezzemolo.|Forma delle polpette allungate.|Griglia prima le melanzane, poi la kefta.|Servi insieme con un filo d\'olio.'],
+  ['Straccetti di manzo e rucola', 'piatto', 12, 'carne', '200 g di manzo a fettine|rucola|carciofi o funghi|aceto di mele', 'Scalda bene la padella con l\'olio.|Scotta la carne un minuto per lato.|Sfuma con poco aceto di mele.|Versala sulla rucola con i carciofi.'],
+  ['Cavolfiore saltato con uova e cipollotto', 'piatto', 15, 'uova', 'mezzo cavolfiore|2 uova|2 cipollotti|olio di sesamo', 'Trita il cavolfiore fino a farlo sembrare riso.|Saltalo cinque minuti con olio di sesamo.|Fai spazio e strapazza le uova al centro.|Unisci tutto con il cipollotto.'],
+  ['Vellutata di broccoli', 'zuppa', 25, '', '1 broccolo|1 cipollotto|brodo di pollo o vegetale|olio d\'oliva', 'Rosola il cipollotto.|Aggiungi il broccolo e copri di brodo.|Cuoci quindici minuti e frulla.|Olio a crudo e pepe.'],
+  ['Crema di funghi al timo', 'zuppa', 25, 'latte', '400 g di funghi|aglio, timo|brodo|una noce di burro', 'Rosola i funghi nel burro con aglio e timo.|Tieni da parte qualche fetta.|Copri di brodo, cuoci quindici minuti e frulla.|Servi con le fette intere sopra.'],
+  ['Brodo di pollo, aneto e carote', 'zuppa', 75, 'carne', 'cosce di pollo con l\'osso|2 carote|sedano, cipolla|aneto', 'Metti tutto in acqua fredda tranne l\'aneto.|Cuoci piano un\'ora, togliendo la schiuma.|Sfilaccia il pollo e rimettilo nel brodo.|Aneto alla fine. Si conserva tre giorni in frigo.'],
+  ['Zuppa di pesce allo zafferano', 'zuppa', 35, 'pesce', 'pesce bianco a pezzi|cozze o gamberi|zafferano, aglio|prezzemolo', 'Scalda aglio e olio, poi due mestoli d\'acqua e lo zafferano.|Aggiungi il pesce bianco e cuoci otto minuti.|Unisci cozze o gamberi e copri quattro minuti.|Butta le cozze rimaste chiuse. Prezzemolo e limone.'],
+  ['Insalata di avocado, cetrioli e uova', 'insalata', 12, 'uova', '2 uova sode|1 avocado|1 cetriolo|lattuga, aneto', 'Cuoci le uova nove minuti.|Taglia cetriolo e avocado a pezzi grandi.|Condisci con olio e aceto di mele.|Uova e aneto sopra.'],
+  ['Insalata di carciofi, rucola e noci', 'insalata', 12, 'noci', '3 carciofi teneri|rucola|noci|limone, olio d\'oliva', 'Affetta i carciofi sottilissimi e mettili nel limone.|Scolali e uniscili alla rucola.|Aggiungi noci e olio.|Buona anche con pollo o uova.'],
+  ['Melanzane grigliate, yogurt e menta', 'insalata', 20, 'latte', '1 melanzana|yogurt greco bianco|menta, aglio|olio d\'oliva', 'Griglia la melanzana a fette.|Mescola yogurt, poco aglio e menta.|Versa la salsa sulle fette tiepide.|Finisci con olio e pepe.'],
+  ['Pancake di mandorle e frutti di bosco', 'dolce', 15, 'uova noci', '2 uova|80 g di farina di mandorle|cannella|frutti di bosco', 'Sbatti uova, farina di mandorle e cannella.|Cuoci piccoli dischi a fuoco basso.|Girali quando i bordi sono sodi.|Servi con i frutti di bosco schiacciati.'],
+  ['Mousse di avocado e cacao', 'dolce', 8, '', '1 avocado maturo|1 cucchiaio di cacao amaro|mezza banana|cannella', 'Frulla tutto finché diventa liscio.|Assaggia: più banana se lo vuoi dolce.|Mezz\'ora in frigo.'],
+  ['Fragole tiepide, yogurt e mandorle', 'dolce', 8, 'latte noci', 'fragole|yogurt greco bianco|mandorle a lamelle|cannella', 'Scalda le fragole tre minuti in padella.|Tosta le mandorle.|Versa tutto sullo yogurt con la cannella.']
+].map((r, i) => ({ i, nome: r[0], cat: r[1], min: r[2], tag: r[3].split(' ').filter(Boolean), ing: r[4].split('|'), passi: r[5].split('|') }));
+const ricetteOk = () => RICETTE.filter(r => !r.tag.some(t => S.evita.includes(t)));
+const ricettaDi = d => { const L = ricetteOk(); return L.length ? L[(Math.max(0, fra(INIZIO, d)) * 7) % L.length] : null; };
+const BORSA = ['Borraccia piena', 'Il pasto che hai già provato', 'Contenitore termico e posate', 'Qualcosa per subito dopo'];
+const ultimi = n => Array.from({ length: n }, (_, i) => piu(oggi(), i - n + 1));
+const diario = d => [...(S.diario[d] || [])].sort((a, b) => (a.ora || '').localeCompare(b.ora || ''));
+const adesso = () => new Date().toTimeString().slice(0, 5);
+const pastoOra = () => { const h = new Date().getHours(); return h < 11 ? 'colazione' : h < 16 ? 'pranzo' : h < 19 ? 'altro' : 'cena'; };
+/* energia bassa ripetuta: dal mattino o dopo i pasti */
+function energiaBassa() {
+  const g = ultimi(7), m = g.filter(d => S.mattina[d]?.e <= 2).length, p = g.flatMap(d => S.diario[d] || []).filter(x => x.dopo === 'scarica').length;
+  return m >= 3 || p >= 3;
+}
+const notaEnergia = () => energiaBassa() ? `<p class="nota" style="margin-top:14px">Questa settimana ti sei sentita scarica più volte. Dillo al medico sportivo: spesso il corpo sta chiedendo più cibo o più riposo.</p>` : '';
 
-/* pasti del giorno: [posto, etichetta, ora] */
-function pasti(d) {
-  const g = miaGara(d)[0], T = eventi(d).filter(x => x.tipo === 'allenamento' && x.ora).map(x => { const a = inMin(x.ora), f = x.fine ? inMin(x.fine) : a + 180; return [a, f > a ? f : a + 180]; }).sort((a, b) => a[0] - b[0]);
-  if (g) {
-    const o = g.ora ? inMin(g.ora) : null, t = n => o == null ? null : Math.max(0, o + n);
-    return ['gara', [['garaPasto', 'Tre ore prima', t(-180)], ['prima', 'Un\'ora prima', t(-60)], ['garaFra', 'Fra un attrezzo e l\'altro', null], ['dopo', 'Appena finito', null], ['cena', 'Cena', 1200]]];
-  }
-  if (!T.length) return [eventi(d).some(x => x.tipo === 'allenamento') ? 'allenamento' : 'riposo', [['colazione', 'Colazione', 510], ['pranzo', 'Pranzo', 780], ['merenda', 'Merenda', 990], ['cena', 'Cena', 1200]]];
-  const m = T.filter(x => x[0] < 780), p = T.filter(x => x[0] >= 780), R = [];
-  const fm = m.length ? Math.max(...m.map(x => x[1])) : 0;
-  R.push(['colazione', 'Colazione', m.length ? Math.max(360, m[0][0] - 120) : 480]);
-  const pr = m.length ? Math.max(750, fm + 45) : Math.max(720, Math.min(810, p[0][0] - 180));
-  if (m.length && pr - fm > 75) R.push(['dopo', 'Appena finito', fm + 20]);
-  R.push(['pranzo', 'Pranzo', pr]);
-  if (p.length) {
-    const fp = Math.max(...p.map(x => x[1]));
-    if (p[0][0] - 60 >= pr + 90) R.push(['prima', 'Un\'ora prima', p[0][0] - 60]);
-    const ce = Math.min(1350, Math.max(1170, fp + 75)); if (ce - fp > 45) R.push(['dopo', 'Appena finito', fp + 15]); R.push(['cena', 'Cena', ce]);
-  } else R.push(['merenda', 'Merenda', Math.max(990, pr + 150)], ['cena', 'Cena', 1200]);
-  return ['allenamento', R];
-}
-/* i piatti senza tag nei pasti principali sono poveri di proteine: servono solo se resta poca scelta */
-const scelte = k => { const L = PIATTI[k].filter(p => !S.evita.some(x => p[1].split(' ').includes(x))), P = L.filter(p => p[1]); return ['colazione', 'pranzo', 'dopo', 'cena'].includes(k) && P.length > 1 ? P : L; };
-function piatto(d, k) {
-  const L = scelte(k), n = S.menu[d]?.[k], sc = L.find(p => p[0] === n); if (sc) return sc;
-  const g = Math.max(0, fra('2025-12-29', d)), sett = Math.floor(g / 7), gs = g % 7;
-  /* colazioni e spuntini: due idee a settimana, cosi la spesa resta corta. Pranzo e cena: quattro */
-  return L[(['pranzo', 'cena'].includes(k) ? sett * 4 + gs % 4 : sett * 2 + gs % 2) % L.length];
-}
-const settimanaCibo = () => Array.from({ length: 7 }, (_, i) => piu(oggi(), i));
-function spesa() {
-  const m = {}; settimanaCibo().forEach(d => pasti(d)[1].forEach(([k]) => piatto(d, k)[2].split(',').forEach(x => { m[x] = (m[x] || 0) + 1; })));
-  return Object.entries(m).sort((a, b) => a[0].localeCompare(b[0], 'it'));
-}
-function prossimoPasto() {
-  const t = oggi(), o = new Date(), n = o.getHours() * 60 + o.getMinutes(), x = pasti(t)[1].find(p => p[2] != null && p[2] >= n - 20);
-  return x && { nome: x[1], ora: inOra(x[2]), cosa: piatto(t, x[0])[0] };
-}
 function vCibo() {
-  const G = settimanaCibo(); if (!G.includes(U.pasto)) U.pasto = oggi();
-  let h = `<header class="testa"><h1>Alimentazione</h1></header>${seg('cibo', { giorno: 'Pasti', spesa: 'Spesa', guida: 'Gara e viaggi' })}`;
-  if (U.cibo === 'giorno') {
-    const d = U.pasto, [tp, P] = pasti(d), c = CIBOTIPO[tp], pros = d === oggi() && P.findIndex(p => p[2] != null && p[2] >= new Date().getHours() * 60 + new Date().getMinutes() - 20);
-    h += `<div class="chips scorri" style="margin-top:16px">${G.map((x, i) => `<button class="chip" aria-pressed="${x === d}" data-a="pasto" data-v="${x}">${i === 0 ? 'Oggi' : i === 1 ? 'Domani' : GIORNI[dt(x).getDay()] + ' ' + dt(x).getDate()}</button>`).join('')}</div>
-    <h2 style="margin-top:24px">${c[0]}</h2><p class="fumo">${c[1]}</p><ol class="pasti">${P.map(([k, n, o], i) => `<li class="${pros === i ? 'ora' : ''}"><span class="n">${o == null ? '–' : inOra(o)}</span><div class="cresce"><p class="fumo pic">${n}</p><h3>${e(piatto(d, k)[0])}</h3></div>${scelte(k).length > 1 ? lk('cambiaPasto', 'Cambia', d + '|' + k) : ''}</li>`).join('')}</ol>
-    <section class="pan"><div class="riga tra"><div><h3>Acqua di oggi</h3><p class="fumo pic">Un bicchiere a ogni pasto, sorsi durante l'allenamento.</p></div><span class="grosso" aria-label="${S.acqua[oggi()] || 0} bicchieri">${S.acqua[oggi()] || 0}</span></div><div class="bottoni">${bt('acquaMeno', 'Togli', '', 'sec')}${bt('acqua', 'Aggiungi un bicchiere')}</div></section>
-    ${capo('Cosa non mangi')}<div class="chips">${Object.entries(EVITA).map(([k, t]) => `<button class="chip" aria-pressed="${S.evita.includes(k)}" data-a="evita" data-v="${k}">${t}</button>`).join('')}</div><p class="fumo pic" style="margin-top:10px">Tocca quello che eviti: sparisce dalle idee e dalla spesa. Se hai un'allergia, controlla sempre le etichette.</p>
-    <p class="nota" style="margin-top:22px">Sono idee generali: falle confermare a chi segue la tua alimentazione. Le porzioni le decide la tua fame, e nei giorni duri è normale averne di più.</p>`;
-  } else if (U.cibo === 'spesa') {
-    const L = spesa(), si = S.spesa.si, n = L.filter(x => !si[x[0]]).length + S.spesa.mie.filter(x => !x.si).length;
-    const r = (ok, v, t, q) => `<li class="riga" style="padding:11px 0">${spunta(ok, 'compra', v, t)}<span class="cresce" style="${ok ? 'text-decoration:line-through;color:var(--fumo)' : ''}">${e(ini(t))}</span>${q > 1 ? `<span class="fumo pic">${q} volte</span>` : ''}</li>`;
-    h += `<div class="capo"><h2>${n ? `${n} cose da prendere` : 'Spesa finita'}</h2>${lk('mandaSpesa', 'Manda')}</div><p class="fumo pic">Nasce dai pasti dei prossimi sette giorni. Se cambi un piatto, cambia anche qui.</p>
-    <div class="bottoni">${bt('miaSpesa', ic('piu') + 'Aggiungi', '', 'sec')}${bt('spesaNuova', 'Ricomincia', '', 'sec')}</div><ul class="lista" style="margin-top:10px">${S.spesa.mie.map(x => r(x.si, 'm|' + x.id, x.t, 1)).join('')}${L.map(([x, q]) => r(si[x], 'l|' + x, x, q)).join('')}</ul>`;
+  let h = `<header class="testa"><h1>Alimentazione</h1>${U.cibo === 'diario' ? bt('mangiato', ic('piu') + 'Segna', U.pasto) : ''}</header>${seg('cibo', { diario: 'Diario', ricette: 'Ricette', piano: 'Il mio piano' })}`;
+  if (U.cibo === 'diario') {
+    const G = ultimi(7); if (!G.includes(U.pasto)) U.pasto = oggi(); const d = U.pasto, L = diario(d);
+    const rec = [...new Set(ultimi(14).reverse().flatMap(x => diario(x).map(y => y.cosa)))].slice(0, 6);
+    h += `<div class="settecibo">${G.map(x => { const n = Math.min(4, diario(x).length); return `<button aria-pressed="${x === d}" data-a="pasto" data-v="${x}" aria-label="${lunga(x)}, ${n} pasti segnati"><span class="fumo pic">${GIORNI[dt(x).getDay()]}</span><b class="n">${dt(x).getDate()}</b><span class="tacche">${'<i></i>'.repeat(n)}</span></button>`; }).join('')}</div>
+    <h2>${d === oggi() ? 'Oggi hai mangiato' : lunga(d)}</h2>${L.length ? `<ol class="pasti">${L.map(x => `<li><button class="riga" style="width:100%;gap:14px" data-a="modPasto" data-v="${d}|${x.id}"><span class="n">${e(x.ora || '–')}</span><span class="cresce"><span class="fumo pic">${PASTI[x.pasto]}${x.dopo ? ', dopo: ' + DOPO[x.dopo].toLowerCase() : ''}</span><h3>${e(x.cosa)}</h3>${x.nota ? `<span class="fumo pic">${e(x.nota)}</span>` : ''}</span></button></li>`).join('')}</ol>` : `<p class="fumo">Ancora niente. Bastano due parole: “uova e avocado”.</p>`}
+    ${rec.length ? `<h3 style="margin:22px 0 10px">Di nuovo questo</h3><div class="chips">${rec.map(x => `<button class="chip" style="max-width:100%;overflow:hidden" data-a="ripeti" data-v="${e(x)}">${ic('piu')}<span style="overflow:hidden;text-overflow:ellipsis">${e(x)}</span></button>`).join('')}</div>` : ''}
+    ${notaEnergia()}
+    <section class="pan" style="margin-top:24px"><div class="riga tra"><div><h3>Acqua di oggi</h3><p class="fumo pic">Un po' alla volta, tutto il giorno.</p></div><span class="grosso" aria-label="${S.acqua[oggi()] || 0} bicchieri">${S.acqua[oggi()] || 0}</span></div><div class="bottoni">${bt('acquaMeno', 'Togli', '', 'sec')}${bt('acqua', 'Aggiungi un bicchiere')}</div></section>
+    <div class="bottoni">${bt('mandaDiario', 'Manda la settimana', '', 'sec')}</div><p class="fumo pic" style="margin-top:8px">Un testo con i tuoi pasti, per chi segue la tua alimentazione.</p>`;
+  } else if (U.cibo === 'ricette') {
+    const L = ricetteOk(), og = ricettaDi(oggi()), F = U.cat, V = L.filter(r => F === 'tutte' || (F === 'mie' ? S.preferite.includes(r.nome) : r.cat === F));
+    if (og) h += `<button class="pan forte" style="width:100%;margin-top:16px" data-a="ricetta" data-v="${og.i}"><span class="pic">La ricetta di oggi</span><h2 style="margin:4px 0 6px">${e(og.nome)}</h2><span class="pic">${og.min} minuti</span></button>`;
+    h += `<div class="chips scorri" style="margin-top:18px">${Object.entries({ ...CATEG, mie: 'Preferite' }).map(([k, t]) => `<button class="chip" aria-pressed="${F === k}" data-a="u" data-k="cat" data-v="${k}">${t}</button>`).join('')}</div>
+    ${V.length ? `<ul class="lista" style="margin-top:8px">${V.map(r => `<li><button class="voce" data-a="ricetta" data-v="${r.i}"><span class="cresce"><h3>${e(r.nome)}</h3><p class="fumo pic">${r.min} minuti${S.preferite.includes(r.nome) ? ', preferita' : ''}</p></span>${ic('giu')}</button></li>`).join('')}</ul>` : `<p class="vuoto">${F === 'mie' ? 'Apri una ricetta e tocca “Preferita” per ritrovarla qui.' : 'Nessuna ricetta con questi filtri.'}</p>`}
+    <h3 style="margin:26px 0 10px">Nascondi le ricette con</h3><div class="chips">${Object.entries(EVITA).map(([k, t]) => `<button class="chip" aria-pressed="${S.evita.includes(k)}" data-a="evita" data-v="${k}">${t}</button>`).join('')}</div>
+    <p class="nota" style="margin-top:22px">Nei giorni duri il corpo chiede di più: porzioni e aggiunte prima e dopo l'allenamento le decide il medico sportivo.</p>`;
   } else {
-    h += `<h2>Borsa della gara</h2><ul class="lista">${BORSA.map((x, i) => `<li class="riga" style="padding:12px 0">${spunta(S.lista.borsa?.[i], 'borsa', i, x)}<span>${x}</span></li>`).join('')}</ul>${lk('borsaVuota', 'Svuota la borsa')}
-    <h2>La settimana della gara</h2><ul class="lista">${[['Sette giorni prima', 'Prova in allenamento lo stesso pasto e lo stesso spuntino che userai in gara.'], ['Il giorno prima', 'Pasti semplici e regolari, un po\' più di pasta, riso o pane. Meno fibre e meno piccante.'], ['La mattina', 'Se l\'ansia chiude lo stomaco, vanno bene cose liquide: frullato, yogurt da bere.'], ['Dopo', 'Mangia entro un\'ora, anche se è andata storta.']].map(x => `<li style="padding:13px 0"><h3>${x[0]}</h3><p class="fumo pic">${x[1]}</p></li>`).join('')}</ul>
-    <h2>In viaggio</h2><ul class="lista">${[['Acqua', 'Dove non sei sicura, solo bottiglie sigillate. Niente ghiaccio, anche per lavarti i denti usa la bottiglia.'], ['Cibo', 'Cotto e servito caldo. Frutta che sbucci tu. Evita insalate crude e buffet tiepidi.'], ['Valigia', 'Porta da casa gallette, barrette e quello che mangi prima di gareggiare.'], ['Fuso orario', 'Mangia agli orari del posto già dal primo giorno.']].map(x => `<li style="padding:13px 0"><h3>${x[0]}</h3><p class="fumo pic">${x[1]}</p></li>`).join('')}</ul>
-    <h2>Integratori e farmaci</h2><p class="nota">Prima di prendere qualsiasi cosa, anche da banco o “naturale”, chiedi al medico della squadra. In gara rispondi tu di quello che ti trovano ai controlli antidoping, e gli integratori possono essere contaminati.</p>`;
+    const p = S.piano;
+    h += p ? `<h2>${e(p.titolo || 'Il mio piano')}</h2>${p.conferma?.length ? `<section class="pan"><h3>Da confermare con il medico sportivo</h3><ul class="punti">${p.conferma.map(x => `<li>${e(x)}</li>`).join('')}</ul></section>` : ''}
+      <h3 style="margin-top:26px">Cosa mangiare</h3><ul class="lista">${(p.si || []).map(x => `<li style="padding:13px 0"><p class="fumo pic">${e(x[0])}</p><p>${e(x[1])}</p></li>`).join('')}</ul>
+      <h3 style="margin-top:22px">Cosa evitare</h3><ul class="punti">${(p.no || []).map(x => `<li>${e(x)}</li>`).join('')}</ul>${p.abitudini?.length ? `<h3 style="margin-top:22px">Abitudini</h3><ul class="punti">${p.abitudini.map(x => `<li>${e(x)}</li>`).join('')}</ul>` : ''}
+      <div class="bottoni">${bt('caricaPiano', 'Cambia piano', '', 'sec')}${bt('togliPiano', 'Togli', '', 'male')}</div>` : `<section class="pan" style="margin-top:18px"><h3>Il tuo piano alimentare</h3><p class="fumo pic" style="margin-top:4px">Carica il file del piano. Resta solo su questo telefono.</p><div class="bottoni">${bt('caricaPiano', 'Carica il piano')}</div></section>`;
+    h += `<h2>Borsa della gara</h2><ul class="lista">${BORSA.map((x, i) => `<li class="riga" style="padding:12px 0">${spunta(S.lista.borsa?.[i], 'borsa', i, x)}<span>${x}</span></li>`).join('')}</ul><p class="fumo pic">In gara solo cose già provate in allenamento, almeno una settimana prima.</p>
+    <h2>In viaggio</h2><ul class="lista">${[['Acqua', 'Dove non sei sicura, solo bottiglie sigillate, anche per i denti. Niente ghiaccio.'], ['Cibo', 'Cotto e servito caldo. Frutta che sbucci tu. Evita insalate crude e buffet tiepidi.'], ['Valigia', 'Porta da casa quello che mangi prima di gareggiare.']].map(x => `<li style="padding:13px 0"><h3>${x[0]}</h3><p class="fumo pic">${x[1]}</p></li>`).join('')}</ul>
+    <h2>Integratori e farmaci</h2><p class="nota">Prima di prendere qualsiasi cosa, anche naturale, chiedi al medico della squadra. Gli integratori possono essere contaminati, e ai controlli antidoping rispondi tu.</p>`;
   }
   return h;
 }
+function fPasto(d, x = {}) {
+  modulo(x.id ? 'Modifica pasto' : 'Cosa hai mangiato', [['cosa', 'Che cosa', 'testo', x.cosa || '', { r: 1 }], ['pasto', 'Quando', 'select', x.pasto || (d === oggi() ? pastoOra() : 'pranzo'), PASTI], ['ora', 'Ora', 'time', x.ora ?? (d === oggi() ? adesso() : '')], ['dopo', 'Come ti sei sentita dopo', 'select', x.dopo || '', DOPO], ['nota', 'Note', 'text', x.nota || '']],
+    v => { if (!v.cosa) throw Error('Scrivi cosa hai mangiato.'); const o = { ...x, ...v, id: x.id || nid() }; S.diario[d] = [...(S.diario[d] || []).filter(y => y.id !== o.id), o]; return 'Segnato'; },
+    x.id ? `<div class="bottoni">${bt('togliPasto', 'Elimina', d + '|' + x.id, 'male')}</div>` : '');
+}
+function fRicetta(i) {
+  F = null; const r = RICETTE[i], pr = S.preferite.includes(r.nome);
+  foglio(e(r.nome), `<p class="fumo">${CATEG[r.cat]}, ${r.min} minuti</p><h3 style="margin-top:20px">Ti serve</h3><ul class="punti">${r.ing.map(x => `<li>${e(x)}</li>`).join('')}</ul><h3 style="margin-top:20px">Come si fa</h3><ol class="passi">${r.passi.map(x => `<li>${e(x)}</li>`).join('')}</ol><div class="bottoni">${bt('preferita', pr ? 'Togli dalle preferite' : 'Preferita', i, 'sec')}${bt('mangiata', 'L\'ho mangiata', i)}</div>`);
+}
 const AZIONI_CIBO = {
-  pasto: v => { U.pasto = v; disegna(); },
-  cambiaPasto: v => { const [d, k] = v.split('|'), c = piatto(d, k)[0]; foglio('Scegli', `<ul class="lista">${scelte(k).map(p => `<li><button class="voce" data-a="scegliPasto" data-v="${e(v + '|' + p[0])}"><span class="cresce"><h3>${e(p[0])}</h3></span>${p[0] === c ? ic('si') : ''}</button></li>`).join('')}</ul>`); },
-  scegliPasto: v => { const [d, k, n] = v.split('|'); (S.menu[d] ||= {})[k] = n; for (const x in S.menu) if (x < piu(oggi(), -30)) delete S.menu[x]; chiudi(); fatto('Cambiato, anche nella spesa'); },
+  pasto: v => { U.pasto = v; disegna(); }, mangiato: v => fPasto(v || oggi()), modPasto: v => { const [d, i] = v.split('|'); fPasto(d, S.diario[d].find(x => x.id === i)); },
+  togliPasto: v => { const [d, i] = v.split('|'); S.diario[d] = S.diario[d].filter(x => x.id !== i); if (!S.diario[d].length) delete S.diario[d]; chiudi(); fatto('Eliminato'); },
+  ripeti: v => { const d = U.pasto; (S.diario[d] ||= []).push({ id: nid(), cosa: v, pasto: d === oggi() ? pastoOra() : 'altro', ora: d === oggi() ? adesso() : '', dopo: '', nota: '' }); fatto('Segnato'); },
+  ricetta: v => fRicetta(+v), preferita: v => { const n = RICETTE[v].nome; S.preferite = S.preferite.includes(n) ? S.preferite.filter(x => x !== n) : [...S.preferite, n]; fatto(); fRicetta(+v); },
+  mangiata: v => { const r = RICETTE[v]; (S.diario[oggi()] ||= []).push({ id: nid(), cosa: r.nome, pasto: pastoOra(), ora: adesso(), dopo: '', nota: '' }); chiudi(); fatto('Segnata nel diario di oggi'); },
   evita: v => { S.evita = S.evita.includes(v) ? S.evita.filter(x => x !== v) : [...S.evita, v]; fatto(); },
-  acquaMeno: () => { S.acqua[oggi()] = Math.max(0, (S.acqua[oggi()] || 0) - 1); fatto(); },
-  compra: v => { const t = v.slice(0, 1), k = v.slice(2); if (t === 'm') { const x = S.spesa.mie.find(y => y.id === k); x.si = !x.si; } else if (S.spesa.si[k]) delete S.spesa.si[k]; else S.spesa.si[k] = true; fatto(); },
-  miaSpesa: () => modulo('Aggiungi alla spesa', [['t', 'Che cosa', 'text', '', { r: 1 }]], v => { S.spesa.mie.push({ id: nid(), t: v.t, si: false }); return 'Aggiunto'; }),
-  spesaNuova: () => { S.spesa = { si: {}, mie: S.spesa.mie.filter(x => !x.si) }; fatto('Lista nuova'); },
-  mandaSpesa: async () => { const t = 'Spesa\n' + [...S.spesa.mie.filter(x => !x.si).map(x => x.t), ...spesa().map(x => x[0]).filter(x => !S.spesa.si[x])].map(x => '- ' + x).join('\n'); try { if (navigator.share) await navigator.share({ text: t }); else { await navigator.clipboard.writeText(t); avviso('Lista copiata'); } } catch (x) { if (x.name !== 'AbortError') avviso('Non riesco a mandarla da qui'); } },
-  borsa: v => { (S.lista.borsa ||= {})[v] = !S.lista.borsa[v]; fatto(); }, borsaVuota: () => { delete S.lista.borsa; fatto(); }
+  acquaMeno: () => { S.acqua[oggi()] = Math.max(0, (S.acqua[oggi()] || 0) - 1); fatto(); }, borsa: v => { (S.lista.borsa ||= {})[v] = !S.lista.borsa[v]; fatto(); },
+  mandaDiario: async () => {
+    const t = ultimi(7).filter(d => diario(d).length).map(d => `${lunga(d)}\n${diario(d).map(x => `- ${x.ora ? x.ora + ' ' : ''}${PASTI[x.pasto]}: ${x.cosa}${x.dopo ? ` (dopo: ${DOPO[x.dopo].toLowerCase()})` : ''}`).join('\n')}`).join('\n\n'); if (!t) return avviso('Questa settimana non hai ancora segnato pasti');
+    try { if (navigator.share) await navigator.share({ text: t }); else { await navigator.clipboard.writeText(t); avviso('Settimana copiata'); } } catch (x) { if (x.name !== 'AbortError') avviso('Non riesco a mandarla da qui'); }
+  },
+  togliPiano: () => { if (confirm('Togliere il piano da questo telefono?')) { S.piano = null; fatto('Piano tolto'); } },
+  caricaPiano: () => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'application/json,.json'; i.onchange = async () => { try { prendiPiano(JSON.parse(await i.files[0].text())); fatto('Piano caricato'); } catch { avviso('Questo file non è un piano di NIS28'); } }; i.click(); }
 };
+function prendiPiano(o) {
+  const l = x => Array.isArray(x) ? x.filter(y => typeof y === 'string') : []; if (o?.tipo !== 'piano-nis28' || !Array.isArray(o.si)) throw Error('piano');
+  S.piano = { titolo: String(o.titolo || ''), si: o.si.filter(x => Array.isArray(x) && x.length === 2).map(x => x.map(String)), no: l(o.no), abitudini: l(o.abitudini), conferma: l(o.conferma) };
+}
