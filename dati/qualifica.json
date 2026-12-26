@@ -1,0 +1,20 @@
+{
+ "aggiornato": "2026-12-26",
+ "ambizione": {
+  "VT": 13.0,
+  "UB": 12.8,
+  "BB": 12.2,
+  "FX": 12.5,
+  "spiega": "Somma 50,5: sopra la seconda d'Africa del 2026, che ha fatto 50,266. Cambiali con la tua allenatrice quando vuoi."
+ },
+ "mondiali": {
+  "bassa": 45.166,
+  "alta": 47.365,
+  "spiega": "Fascia dei punteggi con cui nel 2026 si arrivava dall'Africa ai Mondiali."
+ },
+ "africa": {
+  "bassa": 48.065,
+  "alta": 50.266,
+  "spiega": "Agli Africani 2026 i punteggi dalla seconda alla quarta. La prima, Kaylia Nemour, punta a qualificarsi prima, dai Mondiali."
+ }
+}

@@ -1,0 +1,377 @@
+{
+ "aggiornato": "2026-12-26",
+ "risultati": [
+  {
+   "id": "r20260418",
+   "data": "2026-04-18",
+   "gara": "Serie A1, terza tappa",
+   "luogo": "Terni",
+   "livello": "serie-a",
+   "VT": 12.35,
+   "UB": 8.9,
+   "BB": 10.0,
+   "FX": 11.1,
+   "AA": 42.35,
+   "posizione": "23ª nel concorso generale",
+   "fonte": "The Gymternet"
+  },
+  {
+   "id": "r20260403",
+   "data": "2026-04-03",
+   "gara": "Coppa del Mondo",
+   "luogo": "Il Cairo",
+   "livello": "internazionale",
+   "VT": 12.166,
+   "UB": 10.733,
+   "BB": 9.533,
+   "det": {
+    "UB": {
+     "D": 3.8,
+     "E": 6.933
+    },
+    "BB": {
+     "D": 2.9,
+     "E": 6.633
+    }
+   },
+   "posizione": "21ª volteggio, 24ª parallele, 31ª trave",
+   "nota": "Volteggio: media di due salti, il primo 11,700",
+   "fonte": "World Gymnastics"
+  },
+  {
+   "id": "r20260314",
+   "data": "2026-03-14",
+   "gara": "Serie A1, seconda tappa",
+   "luogo": "Biella",
+   "livello": "serie-a",
+   "VT": 12.05,
+   "UB": 11.3,
+   "FX": 10.75,
+   "det": {
+    "VT": {
+     "D": 3.6,
+     "E": 8.45
+    },
+    "UB": {
+     "D": 3.5,
+     "E": 7.8
+    },
+    "FX": {
+     "D": 3.9,
+     "E": 7.15
+    }
+   },
+   "posizione": "9ª con la squadra",
+   "fonte": "Federazione Ginnastica d'Italia"
+  },
+  {
+   "id": "r20251011",
+   "data": "2025-10-11",
+   "gara": "Campionato individuale Gold, prima prova",
+   "luogo": "Emilia-Romagna",
+   "livello": "italia",
+   "UB": 8.55,
+   "det": {
+    "UB": {
+     "D": 3.6,
+     "E": 4.95
+    }
+   },
+   "fonte": "InPedana"
+  },
+  {
+   "id": "r20250913",
+   "data": "2025-09-13",
+   "gara": "World Challenge Cup",
+   "luogo": "Parigi",
+   "livello": "internazionale",
+   "UB": 9.7,
+   "det": {
+    "UB": {
+     "D": 3.4,
+     "E": 6.3
+    }
+   },
+   "posizione": "40ª parallele",
+   "fonte": "World Gymnastics"
+  },
+  {
+   "id": "r20250614",
+   "data": "2025-06-14",
+   "gara": "Memorial Elisa Antonacci",
+   "luogo": "",
+   "livello": "italia",
+   "posizione": "8ª senior",
+   "nota": "Pubblicato solo il totale 9,050: l'attrezzo non è indicato",
+   "fonte": "InPedana"
+  },
+  {
+   "id": "r20240503",
+   "data": "2024-05-03",
+   "gara": "Campionati Africani",
+   "luogo": "Marrakesh",
+   "livello": "internazionale",
+   "VT": 11.866,
+   "UB": 11.1,
+   "posizione": "7ª alle parallele, in finale",
+   "nota": "In finale 9,866, sesta. Terza con la squadra del Marocco",
+   "fonte": "The Gymternet"
+  },
+  {
+   "id": "r20240406",
+   "data": "2024-04-06",
+   "gara": "Serie A, terza tappa",
+   "luogo": "Ravenna",
+   "livello": "serie-a",
+   "UB": 11.35,
+   "fonte": "The Gymternet"
+  },
+  {
+   "id": "r20240223",
+   "data": "2024-02-23",
+   "gara": "Serie A, seconda tappa",
+   "luogo": "Ancona",
+   "livello": "serie-a",
+   "UB": 11.4,
+   "fonte": "The Gymternet"
+  },
+  {
+   "id": "r20240202",
+   "data": "2024-02-02",
+   "gara": "Serie A, prima tappa",
+   "luogo": "",
+   "livello": "serie-a",
+   "UB": 10.85,
+   "fonte": "The Gymternet"
+  },
+  {
+   "id": "r20230526",
+   "data": "2023-05-26",
+   "gara": "Serie A1, Final Six",
+   "luogo": "",
+   "livello": "serie-a",
+   "FX": 11.65,
+   "det": {
+    "FX": {
+     "D": 4.0,
+     "E": 7.65
+    }
+   },
+   "fonte": "The Gymternet"
+  },
+  {
+   "id": "r20230505",
+   "data": "2023-05-05",
+   "gara": "Serie A, terza tappa",
+   "luogo": "",
+   "livello": "serie-a",
+   "VT": 11.4,
+   "FX": 11.55,
+   "fonte": "The Gymternet"
+  },
+  {
+   "id": "r20230303",
+   "data": "2023-03-03",
+   "gara": "Serie A, seconda tappa",
+   "luogo": "",
+   "livello": "serie-a",
+   "VT": 12.4,
+   "UB": 10.05,
+   "fonte": "The Gymternet"
+  },
+  {
+   "id": "r20230210",
+   "data": "2023-02-10",
+   "gara": "Serie A, prima tappa",
+   "luogo": "",
+   "livello": "serie-a",
+   "VT": 12.25,
+   "FX": 10.7,
+   "fonte": "The Gymternet"
+  },
+  {
+   "id": "r20221202",
+   "data": "2022-12-02",
+   "gara": "Campionati italiani Gold",
+   "luogo": "Padova",
+   "livello": "italia",
+   "VT": 12.625,
+   "posizione": "8ª al volteggio",
+   "nota": "Finale: un solo salto valido, 11,100",
+   "fonte": "The Gymternet"
+  },
+  {
+   "id": "r20221008",
+   "data": "2022-10-08",
+   "gara": "Campionato individuale Gold, prima prova",
+   "luogo": "Cesena",
+   "livello": "italia",
+   "VT": 12.9,
+   "det": {
+    "VT": {
+     "D": 3.6,
+     "E": 9.3
+    }
+   },
+   "posizione": "3ª al volteggio",
+   "nota": "Il salto migliore dei due. Il primo ha preso 12,250",
+   "fonte": "InPedana"
+  },
+  {
+   "id": "r20220708",
+   "data": "2022-07-08",
+   "gara": "Campionati Africani",
+   "luogo": "Il Cairo",
+   "livello": "internazionale",
+   "VT": 12.1,
+   "UB": 9.566,
+   "BB": 10.166,
+   "FX": 10.3,
+   "AA": 42.132,
+   "posizione": "9ª nel concorso generale",
+   "nota": "In finale in tutti e quattro gli attrezzi, 4ª con la squadra",
+   "fonte": "The Gymternet"
+  },
+  {
+   "id": "r20220302",
+   "data": "2022-03-02",
+   "gara": "Coppa del Mondo",
+   "luogo": "Doha",
+   "livello": "internazionale",
+   "VT": 11.5,
+   "FX": 10.3,
+   "det": {
+    "FX": {
+     "D": 4.0,
+     "E": 6.3
+    }
+   },
+   "posizione": "8ª al volteggio, in finale",
+   "nota": "Finale 11,233",
+   "fonte": "World Gymnastics"
+  },
+  {
+   "id": "r20211031",
+   "data": "2021-10-31",
+   "gara": "Campionato individuale Gold, seconda prova",
+   "luogo": "Cesena",
+   "livello": "italia",
+   "UB": 8.95,
+   "BB": 9.9,
+   "det": {
+    "UB": {
+     "D": 1.1,
+     "E": 7.85
+    },
+    "BB": {
+     "D": 3.3,
+     "E": 6.6
+    }
+   },
+   "posizione": "9ª",
+   "fonte": "InPedana"
+  },
+  {
+   "id": "r20211010",
+   "data": "2021-10-10",
+   "gara": "Campionato individuale Gold, prima prova",
+   "luogo": "Rimini",
+   "livello": "italia",
+   "BB": 9.7,
+   "FX": 10.3,
+   "det": {
+    "BB": {
+     "D": 3.4,
+     "E": 6.3
+    },
+    "FX": {
+     "D": 3.2,
+     "E": 7.1
+    }
+   },
+   "posizione": "8ª",
+   "fonte": "InPedana"
+  },
+  {
+   "id": "r20210320",
+   "data": "2021-03-20",
+   "gara": "Serie C Gold, seconda prova",
+   "luogo": "Fermo",
+   "livello": "italia",
+   "UB": 8.6,
+   "det": {
+    "UB": {
+     "D": 2.0,
+     "E": 6.6
+    }
+   },
+   "posizione": "5ª con la squadra",
+   "fonte": "InPedana"
+  },
+  {
+   "id": "r20210313",
+   "data": "2021-03-13",
+   "gara": "Campionato individuale LE, prima prova",
+   "luogo": "Ferrara",
+   "livello": "italia",
+   "UB": 8.15,
+   "det": {
+    "UB": {
+     "D": 1.9,
+     "E": 6.25
+    }
+   },
+   "posizione": "6ª alle parallele",
+   "fonte": "InPedana"
+  },
+  {
+   "id": "r20210227",
+   "data": "2021-02-27",
+   "gara": "Serie C Gold, prima prova",
+   "luogo": "Fermo",
+   "livello": "italia",
+   "UB": 9.35,
+   "det": {
+    "UB": {
+     "D": 1.8,
+     "E": 7.55
+    }
+   },
+   "posizione": "6ª con la squadra",
+   "fonte": "InPedana"
+  },
+  {
+   "id": "r20190826",
+   "data": "2019-08-26",
+   "gara": "Giochi Africani",
+   "luogo": "Rabat",
+   "livello": "internazionale",
+   "VT": 11.85,
+   "UB": 5.9,
+   "BB": 8.8,
+   "FX": 9.55,
+   "AA": 36.1,
+   "det": {
+    "VT": {
+     "D": 3.7,
+     "E": 8.25
+    },
+    "UB": {
+     "D": 1.9,
+     "E": 4.0
+    },
+    "BB": {
+     "D": 3.7,
+     "E": 5.1
+    },
+    "FX": {
+     "D": 3.1,
+     "E": 6.45
+    }
+   },
+   "posizione": "5ª nel concorso generale",
+   "nota": "In finale in tre attrezzi",
+   "fonte": "The Gymternet"
+  }
+ ]
+}
