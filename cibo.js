@@ -1,5 +1,5 @@
 'use strict';
-/* Cibo: diario di cosa mangia, ricette, piano personale (caricato da file, resta sul telefono). Niente calorie, peso o voti. */
+/* Cibo: diario di cosa mangia, ricette, dieta (dati/dieta.json). Niente calorie, peso o voti. */
 const EVITA = { uova: 'Uova', latte: 'Latticini', noci: 'Frutta secca', pesce: 'Pesce', carne: 'Carne' };
 const PASTI = { colazione: 'Colazione', pranzo: 'Pranzo', cena: 'Cena', altro: 'Altro' };
 const DOPO = { '': 'Non lo so ancora', piena: 'Piena di energia', normale: 'Normale', scarica: 'Scarica' };
@@ -62,10 +62,9 @@ function vCibo() {
     ${V.length ? `<ul class="lista" style="margin-top:8px">${V.map(r => `<li><button class="voce" data-a="ricetta" data-v="${r.i}"><span class="cresce"><h3>${e(r.nome)}</h3><p class="fumo pic">${r.min} minuti${S.preferite.includes(r.nome) ? ', preferita' : ''}</p></span>${ic('giu')}</button></li>`).join('')}</ul>` : `<p class="vuoto">${F === 'mie' ? 'Apri una ricetta e tocca “Preferita” per ritrovarla qui.' : 'Nessuna ricetta con questi filtri.'}</p>`}
     <h3 style="margin:26px 0 10px">Nascondi le ricette con</h3><div class="chips">${Object.entries(EVITA).map(([k, t]) => `<button class="chip" aria-pressed="${S.evita.includes(k)}" data-a="evita" data-v="${k}">${t}</button>`).join('')}</div>`;
   } else {
-    const p = S.piano;
+    const p = D.dieta;
     const u = x => `<ul class="punti">${x.map(y => `<li>${e(y)}</li>`).join('')}</ul>`;
-    h += p ? `<h2>${e(p.titolo || 'Il mio piano')}</h2>${integratoriOggi()}${(p.sezioni || []).map(([t, v]) => `<h3 style="margin-top:24px">${e(t)}</h3>${u(v)}`).join('')}${p.no?.length ? `<section class="pan" style="margin-top:26px"><h3>Da evitare</h3>${u(p.no)}</section>` : ''}
-      <div class="bottoni">${bt('caricaPiano', 'Cambia dieta', '', 'sec')}${bt('togliPiano', 'Togli', '', 'male')}</div>` : `<section class="pan" style="margin-top:18px"><h3>La tua dieta</h3><p class="fumo pic" style="margin-top:4px">Carica il file della dieta. Resta solo su questo telefono.</p><div class="bottoni">${bt('caricaPiano', 'Carica la dieta')}</div></section>`;
+    h += p ? `<h2>${e(p.titolo || 'Il mio piano')}</h2>${integratoriOggi()}${(p.sezioni || []).map(([t, v]) => `<h3 style="margin-top:24px">${e(t)}</h3>${u(v)}`).join('')}${p.no?.length ? `<section class="pan" style="margin-top:26px"><h3>Da evitare</h3>${u(p.no)}</section>` : ''}` : `<p class="vuoto">La dieta si carica appena torna la connessione.</p>`;
     h += `<h2>Borsa della gara</h2><ul class="lista">${BORSA.map((x, i) => `<li class="riga" style="padding:12px 0">${spunta(S.lista.borsa?.[i], 'borsa', i, x)}<span>${x}</span></li>`).join('')}</ul><p class="fumo pic">In gara solo cose già provate in allenamento, almeno una settimana prima.</p>
     <h2>In viaggio</h2><ul class="lista">${[['Acqua', 'Dove non sei sicura, solo bottiglie sigillate, anche per i denti. Niente ghiaccio.'], ['Cibo', 'Cotto e servito caldo. Frutta che sbucci tu. Evita insalate crude e buffet tiepidi.'], ['Valigia', 'Porta da casa quello che mangi prima di gareggiare.']].map(x => `<li style="padding:13px 0"><h3>${x[0]}</h3><p class="fumo pic">${x[1]}</p></li>`).join('')}</ul>
     <h2>Integratori e farmaci</h2><p class="nota">Prima di prendere qualsiasi cosa, anche naturale, chiedi al medico della squadra. Gli integratori possono essere contaminati, e ai controlli antidoping rispondi tu.</p>`;
@@ -89,23 +88,17 @@ const AZIONI_CIBO = {
   mangiata: v => { const r = RICETTE[v]; (S.diario[oggi()] ||= []).push({ id: nid(), cosa: r.nome, pasto: pastoOra(), ora: adesso(), dopo: '', nota: '' }); chiudi(); fatto('Segnata nel diario di oggi'); },
   evita: v => { S.evita = S.evita.includes(v) ? S.evita.filter(x => x !== v) : [...S.evita, v]; fatto(); },
   acquaMeno: () => { S.acqua[oggi()] = Math.max(0, (S.acqua[oggi()] || 0) - 1); fatto(); }, borsa: v => { (S.lista.borsa ||= {})[v] = !S.lista.borsa[v]; fatto(); },
-  preso: v => { const x = S.piano.integratori[v], k = chiaveInt(x), d = presoIl(x); if (d && d !== oggi() && !confirm('Questa è settimanale e l\'hai già segnata. Vuoi togliere il segno?')) return; if (d) delete S.presi[d][k]; else (S.presi[oggi()] ||= {})[k] = true; fatto(); },
+  preso: v => { const x = D.dieta.integratori[v], k = chiaveInt(x), d = presoIl(x); if (d && d !== oggi() && !confirm('Questa è settimanale e l\'hai già segnata. Vuoi togliere il segno?')) return; if (d) delete S.presi[d][k]; else (S.presi[oggi()] ||= {})[k] = true; fatto(); },
   mandaDiario: async () => {
     const t = ultimi(7).filter(d => diario(d).length).map(d => `${lunga(d)}\n${diario(d).map(x => `- ${x.ora ? x.ora + ' ' : ''}${PASTI[x.pasto]}: ${x.cosa}${x.dopo ? ` (dopo: ${DOPO[x.dopo].toLowerCase()})` : ''}`).join('\n')}`).join('\n\n'); if (!t) return avviso('Questa settimana non hai ancora segnato pasti');
     try { if (navigator.share) await navigator.share({ text: t }); else { await navigator.clipboard.writeText(t); avviso('Settimana copiata'); } } catch (x) { if (x.name !== 'AbortError') avviso('Non riesco a mandarla da qui'); }
-  },
-  togliPiano: () => { if (confirm('Togliere la dieta da questo telefono?')) { S.piano = null; fatto('Dieta tolta'); } },
-  caricaPiano: () => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'application/json,.json'; i.onchange = async () => { try { prendiPiano(JSON.parse(await i.files[0].text())); fatto('Dieta caricata'); } catch { avviso('Questo file non è una dieta di NIS28'); } }; i.click(); }
+  }
 };
-function prendiPiano(o) {
-  const l = x => Array.isArray(x) ? x.filter(y => typeof y === 'string') : []; if (o?.tipo !== 'piano-nis28' || !Array.isArray(o.sezioni)) throw Error('piano');
-  S.piano = { titolo: String(o.titolo || ''), sezioni: o.sezioni.filter(x => Array.isArray(x) && Array.isArray(x[1])).map(x => [String(x[0]), l(x[1])]), no: l(o.no), integratori: (Array.isArray(o.integratori) ? o.integratori : []).filter(x => x?.nome).map(x => ({ nome: String(x.nome), dose: String(x.dose || ''), quando: String(x.quando || ''), ogni: x.ogni === 'settimana' ? 'settimana' : 'giorno' })) };
-}
 /* integratori: quelli settimanali restano segnati per sette giorni, cosi non si prendono due volte */
 const chiaveInt = x => `${x.nome}|${x.quando}`;
 const presoIl = x => (x.ogni === 'settimana' ? ultimi(7).reverse() : [oggi()]).find(d => S.presi[d]?.[chiaveInt(x)]);
-const contaInt = () => { const L = S.piano?.integratori || [], n = L.filter(x => x.ogni !== 'settimana' || !presoIl(x) || presoIl(x) === oggi()); return [n.filter(presoIl).length, n.length]; };
+const contaInt = () => { const L = D.dieta?.integratori || [], n = L.filter(x => x.ogni !== 'settimana' || !presoIl(x) || presoIl(x) === oggi()); return [n.filter(presoIl).length, n.length]; };
 function integratoriOggi() {
-  const L = S.piano?.integratori || []; if (!L.length) return ''; const [a, b] = contaInt();
+  const L = D.dieta?.integratori || []; if (!L.length) return ''; const [a, b] = contaInt();
   return `<section class="pan" style="margin-top:20px"><div class="riga tra"><h3>Integratori di oggi</h3><span class="n">${a} di ${b}</span></div>${[...new Set(L.map(x => x.quando))].map(q => `<p class="fumo pic" style="margin-top:14px">${e(q)}</p>${L.map((x, i) => [x, i]).filter(([x]) => x.quando === q).map(([x, i]) => { const d = presoIl(x), s = x.ogni === 'settimana'; return `<div class="riga" style="padding:8px 0">${spunta(d, 'preso', i, `${x.nome}, ${q}`)}<span class="cresce"><b>${e(x.nome)}</b><br><span class="fumo pic">${e(x.dose)}${s ? `. Una volta a settimana${d ? `: presa ${d === oggi() ? 'oggi' : 'il ' + fmt(d, { day: 'numeric', month: 'long' })}, la prossima dal ${fmt(piu(d, 7), { day: 'numeric', month: 'long' })}` : ''}` : ''}</span></span></div>`; }).join('')}`).join('')}</section>`;
 }

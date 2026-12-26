@@ -54,19 +54,18 @@ const RISCALDA = ['Acqua e spuntino', 'Paracalli, nastro, magnesio', 'Riscaldame
 
 /* memoria */
 const CHIAVE = 'nis28.v1';
-const VUOTO = { v: 1, pronta: false, settimana: { giorni: [1, 2, 3, 4, 5], ora: '16:00', fine: '19:00', focus: {} }, salta: {}, eventi: [], salti: [], sessioni: {}, mattina: {}, statoGare: {}, obiettivi: [], ambizione: {}, sponsor: [], ig: [], ris: [], parole: '', lista: {}, acqua: {}, diario: {}, preferite: [], piano: null, presi: {}, evita: [], frasi: [], copia: null };
+const VUOTO = { v: 1, pronta: false, settimana: { giorni: [1, 2, 3, 4, 5], ora: '16:00', fine: '19:00', focus: {} }, salta: {}, eventi: [], salti: [], sessioni: {}, mattina: {}, statoGare: {}, obiettivi: [], ambizione: {}, sponsor: [], ig: [], ris: [], parole: '', lista: {}, acqua: {}, diario: {}, preferite: [], presi: {}, evita: [], frasi: [], copia: null };
 let S;
 function unisci(o) {
   const s = structuredClone(VUOTO);
   if (o && typeof o === 'object') for (const k in s) if (o[k] != null && Array.isArray(o[k]) === Array.isArray(s[k]) && (s[k] === null || typeof o[k] === typeof s[k])) s[k] = o[k];
   s.settimana = { ...VUOTO.settimana, ...s.settimana };
-  if (s.piano && !s.piano.sezioni) s.piano = null;
   return s;
 }
 try { S = unisci(JSON.parse(localStorage.getItem(CHIAVE))); } catch { S = unisci(null); }
 function salva() { try { localStorage.setItem(CHIAVE, JSON.stringify(S)); return true; } catch { avviso('Memoria piena: salva una copia dal profilo'); return false; } }
 
-let D = { gare: { gare: [] }, ris: { risultati: [] }, q: null, ig: { storia: [], post: [] }, frasi: [] };
+let D = { gare: { gare: [] }, ris: { risultati: [] }, q: null, ig: { storia: [], post: [] }, frasi: [], dieta: null };
 const U = { tab: 'oggi', mese: oggi().slice(0, 7), giorno: oggi(), filtri: [], gare: 'tutte', perf: 'punteggi', punto: {}, tabella: false, anno: 'tutti', attr: 'VT', cibo: 'diario', cat: 'tutte', pasto: oggi() };
 
 /* calcoli */
@@ -153,7 +152,7 @@ function vOggi() {
   if (inGara) h += `<section class="pan forte"><h2 style="margin:0 0 6px">Oggi si gareggia</h2><p>${e(inGara.nome)}</p><div class="bottoni">${bt('modogara', 'Entra in modalità gara', inGara.id)}</div></section>`;
   h += `<div style="margin-top:12px">${pannelloMattina()}</div>`;
   if (!S.pronta) h += `<section class="pan" style="margin-top:12px"><h3>Imposta la tua settimana</h3><p class="fumo pic">Giorni e orari in palestra: calendario e consigli partono da qui.</p><div class="bottoni">${bt('settimana', 'Imposta')}</div></section>`;
-  const dg = diario(t); h += `<section class="pan" style="margin-top:12px"><div class="riga tra"><button class="cresce" data-a="tab" data-v="cibo"><h3>Cosa hai mangiato?</h3><p class="fumo pic">${dg.length ? e(dg.map(x => x.cosa).join(', ')) : 'Oggi non hai ancora segnato niente.'}</p></button>${bt('mangiato', 'Segna', t, 'sec')}</div>${S.piano?.integratori?.length ? `<button class="riga tra" style="width:100%;margin-top:14px;min-height:44px" data-a="tab" data-v="cibo"><span>Integratori</span><span class="n">${contaInt().join(' di ')}</span></button>` : ''}</section>`;
+  const dg = diario(t); h += `<section class="pan" style="margin-top:12px"><div class="riga tra"><button class="cresce" data-a="tab" data-v="cibo"><h3>Cosa hai mangiato?</h3><p class="fumo pic">${dg.length ? e(dg.map(x => x.cosa).join(', ')) : 'Oggi non hai ancora segnato niente.'}</p></button>${bt('mangiato', 'Segna', t, 'sec')}</div>${D.dieta?.integratori?.length ? `<button class="riga tra" style="width:100%;margin-top:14px;min-height:44px" data-a="tab" data-v="cibo"><span>Integratori</span><span class="n">${contaInt().join(' di ')}</span></button>` : ''}</section>`;
   h += capo('Allenamento di oggi', all ? lk('sessione', 'Apri', t + '|' + all.id) : lk('nuovo', 'Aggiungi', 'allenamento'));
   if (all) {
     const lista = (ses.salti || []).map(i => S.salti.find(x => x.id === i)).filter(Boolean);
@@ -448,8 +447,8 @@ $('#foglio').addEventListener('close', () => { if ($('#foglio').open) return; do
 
 async function carica() {
   const g = n => fetch(`dati/${n}.json`).then(r => r.ok ? r.json() : null).catch(() => null);
-  const [a, b, c, d, f] = await Promise.all(['gare', 'risultati', 'qualifica', 'instagram', 'frasi'].map(g));
-  D = { gare: a || D.gare, ris: b || D.ris, q: c || D.q, ig: d || D.ig, frasi: f?.frasi || D.frasi };
+  const [a, b, c, d, f, h] = await Promise.all(['gare', 'risultati', 'qualifica', 'instagram', 'frasi', 'dieta'].map(g));
+  D = { gare: a || D.gare, ris: b || D.ris, q: c || D.q, ig: d || D.ig, frasi: f?.frasi || D.frasi, dieta: h || D.dieta };
 }
 let giorno = oggi();
 document.addEventListener('visibilitychange', async () => { if (document.hidden) return; await carica(); if (giorno !== oggi()) { giorno = U.giorno = oggi(); U.mese = giorno.slice(0, 7); } if (!$('#foglio').open) disegna(); forseMattina(); });

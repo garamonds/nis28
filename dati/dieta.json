@@ -1,0 +1,188 @@
+{
+ "titolo": "La mia dieta",
+ "sezioni": [
+  [
+   "Colazione",
+   [
+    "Uova con avocado",
+    "Uova con funghi",
+    "Uova con spinaci",
+    "Uova con verdure cotte in burro 100% animale o ghi animale",
+    "Melanzane con succo di limone, ottima fonte di ferro",
+    "Burro di arachidi o di mandorle senza zucchero",
+    "Mandorle o noci tritate, senza zucchero, per preparazioni da forno"
+   ]
+  ],
+  [
+   "Pranzo",
+   [
+    "Pollo, fegato o carne, alla griglia o bolliti",
+    "Pesce di ogni tipo, compresi crostacei e molluschi",
+    "Verdure: molokhia, spinaci, zucchine, okra, cavolfiore, broccoli"
+   ]
+  ],
+  [
+   "Zuppe",
+   [
+    "Brodo d'ossa",
+    "Zuppa di midollo",
+    "Zuppa di broccoli",
+    "Zuppa di funghi",
+    "Brodo di pollo e di carne",
+    "Zuppa di pesce e frutti di mare",
+    "Zuppa di zampetti"
+   ]
+  ],
+  [
+   "Frutta",
+   [
+    "Frutti di bosco, come le fragole",
+    "Avocado"
+   ]
+  ],
+  [
+   "Insalate",
+   [
+    "Lattuga, prezzemolo, rucola, cipollotti, cetrioli, carote, aneto, frutta secca, carciofi, avocado",
+    "Condimento: olio d'oliva e aceto di mele"
+   ]
+  ],
+  [
+   "Pasti leggeri",
+   [
+    "Yogurt greco senza zucchero",
+    "Melanzane grigliate con insalata degli ingredienti permessi",
+    "Uova o altri ingredienti permessi a pranzo"
+   ]
+  ],
+  [
+   "Spezie e aggiunte",
+   [
+    "Liquirizia",
+    "Cannella",
+    "Costo indiano",
+    "Curcuma",
+    "Aceto di mele",
+    "Scorza di melograno",
+    "Finocchio"
+   ]
+  ],
+  [
+   "Acqua e aceto di mele",
+   [
+    "Un bicchiere d'acqua ogni ora, anche nei periodi di digiuno: aiuta ad abbassare gli zuccheri nelle urine",
+    "Un cucchiaino di aceto di mele in mezzo bicchiere d'acqua, dopo i pasti"
+   ]
+  ],
+  [
+   "Bevande consigliate",
+   [
+    "Camomilla, tè verde, tisane di cannella, finocchio e cumino",
+    "Tisana di foglie d'olivo e di scorza di melograno"
+   ]
+  ],
+  [
+   "Per l'intestino",
+   [
+    "Aglio, broccoli, verdure fermentate come i crauti, verdure a foglia verde, aceto di mele, banane, fragole",
+    "In caso di stitichezza: prugne secche ammollate nell'olio d'oliva, prima di colazione"
+   ]
+  ],
+  [
+   "Come mangiare",
+   [
+    "Mastica bene, senza mangiare in fretta",
+    "Fermati prima di sentirti piena",
+    "Non mangiare quando sei già sazia"
+   ]
+  ],
+  [
+   "Orari",
+   [
+    "Almeno 4 ore fra un pasto e l'altro",
+    "Ultimo pasto almeno 4 ore prima di dormire"
+   ]
+  ],
+  [
+   "Movimento",
+   [
+    "Camminata di almeno 30 minuti al giorno, per bruciare grassi e digerire meglio"
+   ]
+  ],
+  [
+   "Grassi permessi",
+   [
+    "Olio d'oliva, di sesamo e di cocco, ghi naturale, burro"
+   ]
+  ],
+  [
+   "Carboidrati",
+   [
+    "Evita del tutto le fonti di carboidrati: il corpo usa le riserve di grasso per l'energia"
+   ]
+  ],
+  [
+   "Prodotti consigliati",
+   [
+    "Prodotti biologici, come l'aceto di mele Bragg's e l'olio extravergine d'oliva",
+    "Pane di mandorle o di cocco, nei negozi specializzati"
+   ]
+  ]
+ ],
+ "no": [
+  "Zucchero bianco, miele, pasticceria, dolci e zuccheri lavorati",
+  "Pane di miglio, avena, quinoa, lenticchie e ceci",
+  "Fritti e snack confezionati",
+  "Mangiare fuori pasto",
+  "Tè zuccherati, succhi e bibite gassate",
+  "Oli idrogenati e margarina"
+ ],
+ "integratori": [
+  {
+   "nome": "Probiotici",
+   "dose": "1 capsula",
+   "quando": "A stomaco vuoto"
+  },
+  {
+   "nome": "Vitamina C",
+   "dose": "1000 mg, 1 capsula",
+   "quando": "Dopo colazione"
+  },
+  {
+   "nome": "Omega 3",
+   "dose": "1000 mg, 1 capsula",
+   "quando": "Dopo colazione"
+  },
+  {
+   "nome": "Zinco",
+   "dose": "50 mg, 1 capsula",
+   "quando": "Dopo colazione"
+  },
+  {
+   "nome": "Vitamina B Complex",
+   "dose": "100, 1 capsula",
+   "quando": "Dopo colazione"
+  },
+  {
+   "nome": "Vitamina E",
+   "dose": "600 UI, 1 capsula",
+   "quando": "Dopo pranzo"
+  },
+  {
+   "nome": "Vitamina D3 + K2",
+   "dose": "50.000 UI, 1 capsula",
+   "quando": "Dopo pranzo",
+   "ogni": "settimana"
+  },
+  {
+   "nome": "Vitamina B Complex",
+   "dose": "100, 1 capsula",
+   "quando": "Dopo cena"
+  },
+  {
+   "nome": "Magnesio citrato",
+   "dose": "250 mg, 1 capsula",
+   "quando": "Prima di dormire, aiuta a rilassarsi"
+  }
+ ]
+}
