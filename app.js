@@ -50,33 +50,34 @@ const RECUPERO = [
   ['Respirazione', 5, 'Quattro secondi dentro, sei fuori.'],
   ['Sonnellino', 20, 'Prima delle 16, con la sveglia.']
 ];
-const CIBO = {
-  riposo: ['Giorno di riposo', 'Il corpo costruisce adesso.', [['Colazione', 'Yogurt o uova, pane, frutta'], ['Pranzo', 'Proteine, tante verdure, una porzione di cereali'], ['Merenda', 'Frutta secca e un frutto'], ['Cena', 'Pesce o legumi, verdure, pane o patate']]],
-  allenamento: ['Giorno di allenamento', 'Energia prima, proteine dopo.', [['Colazione', 'Pane o avena, yogurt, frutta'], ['Pranzo', 'Pasta o riso, proteine, verdure. Almeno tre ore prima'], ['Un\'ora prima', 'Banana, pane e miele, qualcosa di facile'], ['Entro un\'ora dopo', 'Latte o yogurt con frutta, oppure un panino'], ['Cena', 'Carboidrati, proteine e verdure insieme']]],
-  gara: ['Giorno di gara', 'Niente di nuovo: solo cose già provate.', [['Tre ore prima', 'Pasta o riso in bianco, proteine leggere'], ['Un\'ora prima', 'Banana o pane e marmellata'], ['Fra un attrezzo e l\'altro', 'Sorsi d\'acqua, un morso se serve'], ['Dopo', 'Mangia entro un\'ora, poi festeggia']]]
-};
 const RISCALDA = ['Acqua e spuntino', 'Paracalli, nastro, magnesio', 'Riscaldamento generale', 'Caviglie e polsi', 'Prove agli attrezzi', 'Ripasso a occhi chiusi', 'Tre respiri lunghi'];
 
 /* memoria */
 const CHIAVE = 'nis28.v1';
-const VUOTO = { v: 1, pronta: false, settimana: { giorni: [1, 2, 3, 4, 5], ora: '16:00', fine: '19:00', focus: {} }, salta: {}, eventi: [], salti: [], sessioni: {}, mattina: {}, statoGare: {}, obiettivi: [], ambizione: {}, sponsor: [], ig: [], ris: [], parole: '', lista: {}, acqua: {}, copia: null };
+const VUOTO = { v: 1, pronta: false, settimana: { giorni: [1, 2, 3, 4, 5], ora: '16:00', fine: '19:00', focus: {} }, salta: {}, eventi: [], salti: [], sessioni: {}, mattina: {}, statoGare: {}, obiettivi: [], ambizione: {}, sponsor: [], ig: [], ris: [], parole: '', lista: {}, acqua: {}, menu: {}, spesa: { si: {}, mie: [] }, evita: [], frasi: [], copia: null };
 let S;
 function unisci(o) {
   const s = structuredClone(VUOTO);
   if (o && typeof o === 'object') for (const k in s) if (o[k] != null && Array.isArray(o[k]) === Array.isArray(s[k]) && (s[k] === null || typeof o[k] === typeof s[k])) s[k] = o[k];
   s.settimana = { ...VUOTO.settimana, ...s.settimana };
+  s.spesa = { ...structuredClone(VUOTO.spesa), ...s.spesa };
   return s;
 }
 try { S = unisci(JSON.parse(localStorage.getItem(CHIAVE))); } catch { S = unisci(null); }
 function salva() { try { localStorage.setItem(CHIAVE, JSON.stringify(S)); return true; } catch { avviso('Memoria piena: salva una copia dal profilo'); return false; } }
 
-let D = { gare: { gare: [] }, ris: { risultati: [] }, q: null, ig: { storia: [], post: [] } };
-const U = { tab: 'oggi', mese: oggi().slice(0, 7), giorno: oggi(), filtri: [], gare: 'tutte', perf: 'punteggi', punto: {}, tabella: false, anno: 'tutti', attr: 'VT', nutri: null };
+let D = { gare: { gare: [] }, ris: { risultati: [] }, q: null, ig: { storia: [], post: [] }, frasi: [] };
+const U = { tab: 'oggi', mese: oggi().slice(0, 7), giorno: oggi(), filtri: [], gare: 'tutte', perf: 'punteggi', punto: {}, tabella: false, anno: 'tutti', attr: 'VT', cibo: 'giorno', pasto: oggi() };
 
 /* calcoli */
-const gareTutte = () => [...D.gare.gare.map(g => ({ ...g, stato: S.statoGare[g.id] || g.stato })), ...S.eventi.filter(x => x.tipo === 'gara').map(x => ({ id: x.id, nome: x.titolo, dal: x.data, al: x.al || x.data, luogo: x.luogo, stato: x.stato || 'certa', tipo: 'Inserita da te', nota: x.note, mia: true, ora: x.ora }))].filter(g => g.stato !== 'no').sort((a, b) => (a.dal || '9999').localeCompare(b.dal || '9999'));
+const gareTutte = () => [...D.gare.gare.map(g => ({ ...g, stato: S.statoGare[g.id] || g.stato })), ...S.eventi.filter(x => x.tipo === 'gara').map(x => ({ id: x.id, nome: x.titolo, dal: x.data, al: x.al || x.data, luogo: x.luogo, stato: x.stato || 'certa', tipo: 'Inserita da te', nota: x.note, maglia: x.maglia, mia: true, ora: x.ora }))].filter(g => g.stato !== 'no').sort((a, b) => (a.dal || '9999').localeCompare(b.dal || '9999'));
 const garaIl = d => gareTutte().filter(g => g.dal && g.dal <= d && (g.al || g.dal) >= d);
-const miaGara = d => garaIl(d).filter(g => g.stato === 'certa');
+const miaGara = d => garaIl(d).filter(g => g.stato === 'certa' && !g.giorniDaConfermare);
+const SQUADRE = { bv: ['Biancoverde Imola', 'icone/biancoverde.png'], mar: ['Marocco', 'icone/marocco.png'] };
+const maglia = g => g.maglia ?? (g.mia ? '' : /ital|serie|assolut/i.test(g.tipo + ' ' + g.nome) ? 'bv' : 'mar');
+const stemma = (k, c = '') => SQUADRE[k] ? `<img class="stemma ${c}" src="${SQUADRE[k][1]}" alt="${SQUADRE[k][0]}" width="120" height="120">` : '';
+/* data di un risultato: per le gare vecchie puo esserci solo l'anno o il mese */
+const dataR = r => r.prec === 'a' ? r.data.slice(0, 4) : r.prec === 'm' ? fmt(r.data, { month: 'long', year: 'numeric' }) : corta(r.data);
 const prossimaGara = () => { const t = oggi(), f = gareTutte().filter(g => g.dal && (g.al || g.dal) >= t && g.id !== 'la28'); return f.find(g => g.stato === 'certa') || f[0]; };
 function eventi(d) {
   const w = S.settimana, g = dt(d).getDay(), out = [];
@@ -88,7 +89,7 @@ function eventi(d) {
 const risultati = () => [...D.ris.risultati, ...S.ris.map(r => ({ ...r, mio: true }))].sort((a, b) => b.data.localeCompare(a.data));
 const ambizione = k => +(S.ambizione[k] || D.q?.ambizione?.[k] || 12.5);
 const ambTot = () => Object.keys(ATT).reduce((a, k) => a + ambizione(k), 0);
-function migliore(k, da = piu(oggi(), -365)) { return risultati().filter(r => r[k] && r.data >= da).reduce((m, r) => !m || r[k] > m[k] ? r : m, null); }
+function migliore(k, da = piu(oggi(), -365)) { return risultati().filter(r => r[k] && !r.fuori && r.data >= da).reduce((m, r) => !m || r[k] > m[k] ? r : m, null); }
 const record = k => migliore(k, '2000-01-01');
 function potenziale() { return Object.keys(ATT).reduce((a, k) => a + ((migliore(k) || record(k))?.[k] || 0), 0); }
 const phi = z => { const t = 1 / (1 + .2316419 * Math.abs(z)), p = .39894228 * Math.exp(-z * z / 2) * t * (.31938153 + t * (-.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429)))); return z > 0 ? 1 - p : p; };
@@ -113,7 +114,7 @@ function extraOk(d) {
 /* pezzi */
 const IC = {
   oggi: '<path d="M3 17c4-13 11-13 18-1"/><circle cx="9.5" cy="7.4" r="1.6" fill="currentColor"/>', cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 2.8v4M16 2.8v4"/>',
-  perf: '<path d="M4 19V11M9.5 19V5M15 19v-6M20.5 19V8"/>', road: '<path d="M5 21V4l13 3.6L5 12"/>', io: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1-4.2 4-6 7.5-6s6.5 1.8 7.5 6"/>',
+  perf: '<path d="M4 19V11M9.5 19V5M15 19v-6M20.5 19V8"/>', cibo: '<path d="M6.5 3v7a2.500 2.500 0 0 0 5 0V3M9 3v18M17.500 21v-7M17.500 14c-2 0-2.800-2.500-2.800-5.500S16 3 17.500 3z"/>', road: '<path d="M5 21V4l13 3.6L5 12"/>', io: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1-4.2 4-6 7.5-6s6.5 1.8 7.5 6"/>',
   x: '<path d="M6 6l12 12M18 6L6 18"/>', si: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', piu: '<path d="M12 5v14M5 12h14"/>', su: '<path d="M15 5l-7 7 7 7"/>', giu: '<path d="M9 5l7 7-7 7"/>'
 };
 const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
@@ -125,7 +126,7 @@ const seg = (k, o) => `<div class="seg" role="tablist">${Object.entries(o).map((
 const spunta = (si, a, v, l) => `<button class="spunta ${si ? 'si' : ''}" data-a="${a}" data-v="${e(v)}" aria-pressed="${!!si}" aria-label="${e(l)}">${si ? ic('si') : ''}</button>`;
 function rigaGara(g) {
   const d = g.dal && dt(g.dal);
-  return `<li><button class="voce" data-a="gara" data-v="${e(g.id)}"><span class="sx">${d ? `<b>${d.getDate()}</b><span>${fmt(g.dal, { month: 'short' })}</span>` : '<b>?</b><span>data</span>'}</span><span class="cresce"><h3>${e(g.nome)}</h3><p class="fumo pic">${e(g.luogo || '')}</p></span>${stato(g.stato)}</button></li>`;
+  return `<li><button class="voce" data-a="gara" data-v="${e(g.id)}"><span class="sx">${d ? `<b>${d.getDate()}</b><span>${fmt(g.dal, { month: 'short' })}</span>` : '<b>?</b><span>data</span>'}</span>${stemma(maglia(g), 'mini')}<span class="cresce"><h3>${e(g.nome)}</h3><p class="fumo pic">${e(g.luogo || '')}</p></span>${stato(g.stato)}</button></li>`;
 }
 const rigaEv = x => `<li><button class="voce" data-a="${x.tipo === 'allenamento' ? 'sessione' : x.sponsor ? 'sponsor' : 'evento'}" data-v="${e(x.tipo === 'allenamento' ? x.data + '|' + x.id : x.sponsor || x.id)}"><span class="sx"><b style="font-size:17px">${e(x.ora || '–')}</b></span><i class="pt ${x.tipo}"></i><span class="cresce"><h3>${e(x.titolo)}</h3><p class="fumo pic">${e([x.fine && 'fino alle ' + x.fine, x.luogo, x.fatto && 'fatto'].filter(Boolean).join(', ') || TIPI[x.tipo])}</p></span></button></li>`;
 
@@ -143,14 +144,16 @@ function eroe() {
 }
 function vOggi() {
   const t = oggi(), ev = eventi(t), s = semaforo(), g = prossimaGara(), inGara = miaGara(t)[0], m = S.mattina[t];
-  const all = ev.find(x => x.tipo === 'allenamento'), ses = S.sessioni[t] || {}, ora = new Date().getHours();
+  const all = ev.find(x => x.tipo === 'allenamento'), ses = S.sessioni[t] || {};
   const obj = S.obiettivi.filter(o => !o.fatto);
   const dom = Array.from({ length: 14 }, (_, i) => piu(t, i + 1)).map(d => eventi(d).find(x => x.tipo === 'allenamento')).filter(Boolean).slice(0, 3);
   const scad = S.sponsor.flatMap(x => (x.consegne || []).filter(c => !c.fatto && c.data && fra(t, c.data) <= 14).map(c => ({ ...c, s: x }))).sort((a, b) => a.data.localeCompare(b.data));
-  let h = `<header class="testa"><div><p class="fumo">${lunga(t)}</p><h1>${ora < 13 ? 'Buongiorno' : ora < 18 ? 'Forza' : 'Buonasera'}, Nis</h1></div></header>${eroe()}`;
+  let h = `<header class="testa" style="display:block"><p class="fumo">${lunga(t)}</p><h1 class="frase">${e(fraseDi(t))}</h1>${lk('sfondo', 'Fanne uno sfondo')}</header>
+  <div class="maglie">${Object.entries({ bv: 'Serie A2', mar: 'Nazionale' }).map(([k, x]) => `<div>${stemma(k)}<p><b>${SQUADRE[k][0]}</b><span class="fumo">${x}</span></p></div>`).join('')}</div>${eroe()}`;
   if (inGara) h += `<section class="pan forte"><h2 style="margin:0 0 6px">Oggi si gareggia</h2><p>${e(inGara.nome)}</p><div class="bottoni">${bt('modogara', 'Entra in modalità gara', inGara.id)}</div></section>`;
   else if (!s) h += mattinaForm();
   if (s) h += `<section class="pan"><div class="riga"><i class="sem ${s[0]}"></i><div class="cresce"><h3>${s[1]}</h3><p class="fumo pic">${s[2]}</p></div>${lk('rifai', 'Cambia')}</div></section>`;
+  const pp = prossimoPasto(); if (pp) h += `<button class="pan riga" style="width:100%;margin-top:12px" data-a="tab" data-v="cibo"><span class="n" style="font-size:23px">${pp.ora}</span><span class="cresce"><span class="fumo pic">${e(pp.nome)}</span><br><b>${e(pp.cosa)}</b></span></button>`;
   h += capo('Allenamento di oggi', all ? lk('sessione', 'Apri', t + '|' + all.id) : lk('nuovo', 'Aggiungi', 'allenamento'));
   if (all) {
     const lista = (ses.salti || []).map(i => S.salti.find(x => x.id === i)).filter(Boolean);
@@ -161,13 +164,11 @@ function vOggi() {
   const altri = ev.filter(x => x !== all); if (altri.length) h += `<ul class="lista">${altri.map(rigaEv).join('')}</ul>`;
   const x = extraOk(t); h += `<div class="nota" style="margin-top:18px">${x[1]} ${x[0] !== null ? lk(x[0] ? 'extra' : 'recupero', x[0] ? 'Scegli l\'extra' : 'Scegli il recupero') : ''}</div>`;
   if (dom.length) h += capo('Prossimi allenamenti', lk('tab', 'Calendario', 'cal')) + `<ul class="lista">${dom.map(a => `<li><button class="voce" data-a="sessione" data-v="${a.data}|${a.id}"><span class="sx"><b>${dt(a.data).getDate()}</b><span>${GIORNI[dt(a.data).getDay()]}</span></span><span class="cresce"><h3>${e(a.titolo)}</h3><p class="fumo pic">${e(a.ora || '')}</p></span></button></li>`).join('')}</ul>`;
-  if (g && !inGara) h += capo('Prossima gara', lk('tab', 'Tutte', 'road')) + `<button class="pan forte" style="width:100%;display:block" data-a="gara" data-v="${e(g.id)}"><span class="riga tra"><span class="cresce"><h3 style="font-size:19px">${e(g.nome)}</h3><p>${intervallo(g)}, ${e(g.luogo)}</p></span><span class="grosso">${fra(t, g.dal)}<small style="display:block;font:400 13px var(--testo);letter-spacing:0">giorni</small></span></span></button>`;
+  if (g && !inGara) h += capo('Prossima gara', lk('tab', 'Tutte', 'road')) + `<button class="pan forte" style="width:100%;display:block" data-a="gara" data-v="${e(g.id)}"><span class="riga tra">${stemma(maglia(g))}<span class="cresce"><h3 style="font-size:19px">${e(g.nome)}</h3><p>${intervallo(g)}, ${e(g.luogo)}</p></span><span class="grosso">${fra(t, g.dal)}<small style="display:block;font:400 13px var(--testo);letter-spacing:0">giorni</small></span></span></button>`;
   if (scad.length) h += capo('Scadenze sponsor') + `<ul class="lista">${scad.map(c => `<li class="riga" style="padding:12px 0">${spunta(false, 'consegna', c.s.id + '|' + c.id, 'Segna come fatto')}<div class="cresce"><h3>${e(c.cosa)}</h3><p class="fumo pic">${e(c.s.nome)}, ${quando(c.data)}</p></div></li>`).join('')}</ul>`;
   h += capo('I tuoi obiettivi', lk('obiettivo', 'Aggiungi'));
   h += obj.length ? `<ul class="lista">${obj.map(o => `<li class="riga" style="padding:12px 0">${spunta(false, 'raggiunto', o.id, 'Segna come raggiunto')}<button class="cresce" data-a="obiettivo" data-v="${o.id}"><h3>${e(o.testo)}</h3><p class="fumo pic">${o.data ? 'Entro il ' + corta(o.data) : 'Senza scadenza'}</p></button></li>`).join('')}</ul>` : `<p class="fumo">Scrivi il primo: qualcosa che vuoi vedere succedere questo mese.</p>`;
   const f = S.obiettivi.filter(o => o.fatto).length; if (f) h += `<p class="fumo pic" style="margin-top:10px">${f === 1 ? 'Un obiettivo già raggiunto' : f + ' obiettivi già raggiunti'}.</p>`;
-  const ci = CIBO[inGara ? 'gara' : all ? 'allenamento' : 'riposo'];
-  h += capo('A tavola oggi', lk('cibo', 'Vedi tutto')) + `<p><b>${ci[0]}.</b> ${ci[1]}</p>`;
   return h;
 }
 let M = { s: 0, e: 0, d: 0 };
@@ -200,7 +201,7 @@ function vCal() {
 
 /* ---------- PERFORMANCE ---------- */
 function grafico(k) {
-  const R = risultati().filter(r => r[k]).reverse(), amb = ambizione(k), W = 340, H = 150, sx = 30, dx = 8, su = 14, giu = 22;
+  const R = risultati().filter(r => r[k] && !r.fuori).reverse(), amb = ambizione(k), W = 340, H = 150, sx = 30, dx = 8, su = 14, giu = 22;
   if (!R.length) return '<p class="fumo">Ancora nessun punteggio.</p>';
   const v = [...R.map(r => r[k]), amb], lo = Math.floor(Math.min(...v)), hi = Math.ceil(Math.max(...v) + .1), a = dt(R[0].data), z = Math.max(dt(oggi()), dt(R.at(-1).data));
   const X = d => sx + (dt(d) - a) / Math.max(1, z - a) * (W - sx - dx), Y = n => su + (hi - n) / (hi - lo) * (H - su - giu);
@@ -212,7 +213,7 @@ function grafico(k) {
   <path d="M${R.map(x => X(x.data).toFixed(1) + ' ' + Y(x[k]).toFixed(1)).join('L')}" fill="none" stroke="#5b93ff" stroke-width="2" stroke-linejoin="round"/>
   ${R.map((x, i) => `<circle cx="${X(x.data)}" cy="${Y(x[k])}" r="${i === sel ? 6 : 4}" fill="${i === sel ? '#fff' : '#5b93ff'}" stroke="#000" stroke-width="2"/>`).join('')}
   ${R.map((x, i) => `<circle class="hit" cx="${X(x.data)}" cy="${Y(x[k])}" r="15" fill="transparent" data-a="punto" data-k="${k}" data-v="${i}"/>`).join('')}</svg>
-  <p class="pic"><b class="n" style="font-size:17px">${punti(r[k])}</b> <span class="fumo">${e(r.gara)}, ${corta(r.data)}${r.det?.[k] ? `. Difficoltà ${num(r.det[k].D, 1)}, esecuzione ${punti(r.det[k].E)}` : ''}</span></p>`;
+  <p class="pic"><b class="n" style="font-size:17px">${punti(r[k])}</b> <span class="fumo">${e(r.gara)}, ${dataR(r)}${r.det?.[k] ? `. Difficoltà ${num(r.det[k].D, 1)}, esecuzione ${punti(r.det[k].E)}` : ''}</span></p>`;
 }
 function vPerf() {
   let h = `<header class="testa"><h1>Performance</h1>${bt('risultato', ic('piu') + 'Risultato')}</header>${seg('perf', { punteggi: 'Punteggi', salti: 'Salti', storico: 'Storico' })}`;
@@ -221,7 +222,7 @@ function vPerf() {
     h += `<section style="margin-top:22px"><p class="fumo">I tuoi migliori attrezzi dell'ultimo anno, insieme</p><div class="riga" style="align-items:baseline"><span class="grosso" style="font-size:64px">${num(pot)}</span><span class="fumo">verso ${num(amb, 1)}</span></div><div class="barra"><i style="width:${Math.min(100, pot / amb * 100)}%"></i></div><div class="riga tra"><p class="fumo pic">Mancano ${num(Math.max(0, amb - pot))} punti, divisi su quattro attrezzi.</p>${lk('ambizione', 'Alza la meta')}</div></section>`;
     h += Object.keys(ATT).map(k => {
       const b = migliore(k), r = record(k), gap = ambizione(k) - (b?.[k] || 0);
-      return `${capo(ATT[k])}<div class="duo"><div><p class="fumo pic">Com'è</p><p class="grosso">${punti(b?.[k])}</p></div><div><p class="fumo pic">Come sarà</p><p class="grosso" style="color:var(--ghiaccio)">${num(ambizione(k))}</p></div></div><p class="pic fumo" style="margin:8px 0">${gap > 0 ? `Da trovare: ${num(gap)}.` : 'Meta superata: alzala.'} Record ${punti(r?.[k])}${r ? ', ' + corta(r.data) : ''}.</p>${grafico(k)}`;
+      return `${capo(ATT[k])}<div class="duo"><div><p class="fumo pic">Com'è</p><p class="grosso">${punti(b?.[k])}</p></div><div><p class="fumo pic">Come sarà</p><p class="grosso" style="color:var(--ghiaccio)">${num(ambizione(k))}</p></div></div><p class="pic fumo" style="margin:8px 0">${gap > 0 ? `Da trovare: ${num(gap)}.` : 'Meta superata: alzala.'} Record ${punti(r?.[k])}${r ? ', ' + dataR(r) : ''}.</p>${grafico(k)}`;
     }).join('') + `<p class="fumo pic" style="margin-top:14px">La linea tratteggiata è la tua meta. Tocca un punto per i dettagli.</p>`;
   } else if (U.perf === 'salti') {
     h += `<div class="chips scorri" style="margin-top:16px">${Object.entries(ATT).map(([k, t]) => `<button class="chip" aria-pressed="${U.attr === k}" data-a="u" data-k="attr" data-v="${k}">${t}</button>`).join('')}</div>`;
@@ -230,9 +231,9 @@ function vPerf() {
     h += `<div class="bottoni">${bt('nuovoSalto', 'Aggiungi un salto', U.attr)}</div><h3 style="margin:26px 0 10px">Aggiungi con un tocco</h3><div class="chips">${SPUNTI[U.attr].filter(n => !L.some(x => x.nome === n)).map(n => `<button class="chip" data-a="spunto" data-v="${e(n)}">${ic('piu')}${e(n)}</button>`).join('')}</div>`;
   } else {
     const T = risultati(), anni = [...new Set(T.map(r => r.data.slice(0, 4)))], R = T.filter(r => U.anno === 'tutti' || r.data.startsWith(U.anno));
-    h += `<div class="chips scorri" style="margin-top:16px">${['tutti', ...anni].map(y => `<button class="chip" aria-pressed="${U.anno === y}" data-a="u" data-k="anno" data-v="${y}">${ini(y)}</button>`).join('')}</div><div class="riga tra"><p class="fumo pic">${R.length} ${R.length === 1 ? 'gara' : 'gare'}, controllate il ${corta(D.ris.aggiornato || INIZIO)}</p>${lk('tabella', U.tabella ? 'Vedi elenco' : 'Vedi tabella')}</div>`;
-    if (U.tabella) h += `<table><thead><tr><th>Gara</th>${['VT', 'UB', 'BB', 'FX'].map(k => `<th title="${ATT[k]}">${{ VT: 'Volt.', UB: 'Par.', BB: 'Trave', FX: 'Corpo' }[k]}</th>`).join('')}</tr></thead><tbody>${R.map(r => `<tr><td>${e(r.gara)}<br><span class="fumo">${corta(r.data)}</span></td>${Object.keys(ATT).map(k => `<td>${punti(r[k])}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
-    else h += `<ul class="lista">${R.map(r => `<li><button class="voce" data-a="ris" data-v="${e(r.id)}" style="align-items:flex-start"><span class="sx"><b>${dt(r.data).getDate()}</b><span>${fmt(r.data, { month: 'short' })}<br>${r.data.slice(0, 4)}</span></span><span class="cresce"><h3>${e(r.gara)}</h3><p class="fumo pic">${e([r.luogo, r.posizione].filter(Boolean).join(', '))}</p><p class="pic" style="margin-top:5px">${Object.keys(ATT).filter(k => r[k]).map(k => `<span style="white-space:nowrap;margin-right:12px"><span class="fumo">${ATT[k]}</span> <b class="n">${punti(r[k])}</b></span>`).join('')}</p></span></button></li>`).join('')}</ul>`;
+    h += `<section class="pan" style="margin-top:16px"><h3>Hai gareggiato prima?</h3><p class="fumo pic">Aggiungi le gare vecchie: basta l'anno, anche con un solo punteggio.</p><div class="bottoni">${bt('vecchia', ic('piu') + 'Gara vecchia')}</div></section><div class="chips scorri" style="margin-top:16px">${['tutti', ...anni].map(y => `<button class="chip" aria-pressed="${U.anno === y}" data-a="u" data-k="anno" data-v="${y}">${ini(y)}</button>`).join('')}</div><div class="riga tra"><p class="fumo pic">${R.length} ${R.length === 1 ? 'gara' : 'gare'}, controllate il ${corta(D.ris.aggiornato || INIZIO)}</p>${lk('tabella', U.tabella ? 'Vedi elenco' : 'Vedi tabella')}</div>`;
+    if (U.tabella) h += `<table><thead><tr><th>Gara</th>${['VT', 'UB', 'BB', 'FX'].map(k => `<th title="${ATT[k]}">${{ VT: 'Volt.', UB: 'Par.', BB: 'Trave', FX: 'Corpo' }[k]}</th>`).join('')}</tr></thead><tbody>${R.map(r => `<tr><td>${e(r.gara)}<br><span class="fumo">${dataR(r)}</span></td>${Object.keys(ATT).map(k => `<td>${punti(r[k])}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    else h += `<ul class="lista">${R.map(r => `<li><button class="voce" data-a="ris" data-v="${e(r.id)}" style="align-items:flex-start"><span class="sx">${r.prec === 'a' ? `<b>${r.data.slice(0, 4)}</b>` : r.prec === 'm' ? `<b>${fmt(r.data, { month: 'short' })}</b><span>${r.data.slice(0, 4)}</span>` : `<b>${dt(r.data).getDate()}</b><span>${fmt(r.data, { month: 'short' })}<br>${r.data.slice(0, 4)}</span>`}</span><span class="cresce"><h3>${e(r.gara)}</h3><p class="fumo pic">${e([r.luogo, r.posizione].filter(Boolean).join(', '))}</p><p class="pic" style="margin-top:5px">${Object.keys(ATT).filter(k => r[k]).map(k => `<span style="white-space:nowrap;margin-right:12px"><span class="fumo">${ATT[k]}</span> <b class="n">${punti(r[k])}</b></span>`).join('')}${r.AA && !Object.keys(ATT).some(k => r[k]) ? `<span class="fumo">Totale</span> <b class="n">${punti(r.AA)}</b>` : ''}</p></span></button></li>`).join('')}</ul>`;
   }
   return h;
 }
@@ -248,6 +249,7 @@ function vRoad() {
   let h = `<header class="testa"><h1>La strada per LA28</h1></header><ol class="tappe">
   <li><i class="pt certa"></i><h3>Serie A2 e Coppe del Mondo, primavera 2027</h3><p class="fumo pic">Serve ritmo di gara. Le prime otto della classifica di coppa per attrezzo vanno ai Mondiali.</p></li>
   <li><i class="pt ipotizzata"></i><h3>Campionati Africani 2027</h3><p class="fumo pic">È la porta principale per Chengdu. Le date sono da annunciare.</p></li>
+  <li><i class="pt certa"></i><h3>Giochi Africani al Cairo, fine agosto 2027</h3><p class="fumo pic">Sicura, con la maglia del Marocco. L'ultima grande prova prima dei Mondiali.</p></li>
   <li><i class="pt obiettivo"></i><h3>Mondiali di Chengdu, 29 settembre 2027</h3><p class="fumo pic">Qui si vincono i primi posti individuali per Los Angeles: 14 nel concorso generale, uno per nazione, e le medaglie di attrezzo.</p></li>
   <li><i class="pt ipotizzata"></i><h3>Coppe del Mondo, febbraio–aprile 2028</h3><p class="fumo pic">Due posti per attrezzo. Contano i quattro risultati migliori su sei.</p></li>
   <li><i class="pt obiettivo"></i><h3>Campionati Africani 2028</h3><p class="fumo pic">Un posto olimpico nel concorso generale, per la migliore non ancora qualificata. È la tua strada più diretta.</p></li>
@@ -255,7 +257,7 @@ function vRoad() {
   if (q) h += `<h2>Quanto siamo vicine</h2><section class="pan"><h3>Posto a LA28 dagli Africani</h3><div style="margin-top:12px">${scala(fascia(pot, q.africa), 'Con i punteggi di oggi')}${scala(fascia(amb, q.africa), `Quando farai ${num(amb, 1)}`)}</div><h3 style="margin-top:8px">Posto ai Mondiali 2027</h3><div style="margin-top:12px">${scala(fascia(pot, q.mondiali), 'Con i punteggi di oggi')}${scala(fascia(amb, q.mondiali), `Quando farai ${num(amb, 1)}`)}</div>${lk('come', 'Come si calcola')}</section>
   <h3 style="margin:24px 0 4px">Cosa la sposta di più</h3><ul class="lista">${Object.keys(ATT).map(k => [k, ambizione(k) - (migliore(k)?.[k] || 0)]).sort((a, b) => b[1] - a[1]).map(([k, d]) => `<li class="riga tra" style="padding:12px 0"><span>${ATT[k]}</span><span class="n">${d > 0 ? '+' + num(d) : 'meta raggiunta'}</span></li>`).join('')}</ul><p class="fumo pic">Punti che separano il tuo migliore dell'ultimo anno dalla meta.</p>`;
   h += capo('Gare', bt('nuovo', ic('piu') + 'La tua gara', 'gara')) + `<p class="fumo pic" style="margin:-4px 0 12px">Calendario ufficiale verificato il ${corta(D.gare.aggiornato || INIZIO)}. Le tue si aggiungono qui.</p><div class="chips scorri">${Object.entries({ tutte: 'Tutte', ...STATI, mie: 'Inserite da te' }).map(([k, x]) => `<button class="chip" aria-pressed="${F === k}" data-a="u" data-k="gare" data-v="${k}">${x}</button>`).join('')}</div>`;
-  h += conf.slice(0, 3).map(([a, b]) => `<p class="nota" style="margin-top:14px">${e(b.nome)} cade negli stessi giorni di ${e(a.nome)}: dovrai scegliere.</p>`).join('');
+  h += conf.slice(0, 3).map(([a, b]) => `<p class="nota" style="margin-top:14px">${e(a.nome)} e ${e(b.nome)}: stessi giorni, dovrai scegliere.</p>`).join('');
   h += L.length ? `<ul class="lista" style="margin-top:8px">${L.map(rigaGara).join('')}</ul>` : `<p class="vuoto">Nessuna gara qui.</p>`;
   return h;
 }
@@ -264,12 +266,11 @@ function vRoad() {
 function vIo() {
   const st = [...(D.ig.storia || []), ...S.ig].sort((a, b) => a.data.localeCompare(b.data)), ult = st.at(-1), pri = st[0], P = D.ig.post || [], md = P.length ? P.reduce((a, p) => a + (p.like || 0) + (p.commenti || 0), 0) / P.length : 0, best = [...P].sort((a, b) => b.like - a.like)[0];
   const intl = risultati().filter(r => r.livello === 'internazionale').length;
-  return `<header class="testa"><div><h1>Nisrine Hassanaine</h1><p class="fumo" style="margin-top:8px">Nazionale del Marocco e Biancoverde Imola</p></div><img src="icone/icona-180.png" alt="" width="64" height="64" style="border-radius:16px"></header>
+  return `<header class="testa"><div><h1>Nisrine Hassanaine</h1></div><img src="icone/icona-180.png" alt="" width="64" height="64" style="border-radius:16px"></header>
+  <div class="maglie grandi">${Object.entries({ bv: 'Il club, Serie A2 2027', mar: 'La nazionale' }).map(([k, x]) => `<div>${stemma(k)}<p><b>${SQUADRE[k][0]}</b><span class="fumo">${x}</span></p></div>`).join('')}</div>
   <div class="duo"><div><p class="fumo pic">Gare nello storico</p><p class="grosso">${risultati().length}</p></div><div><p class="fumo pic">Internazionali</p><p class="grosso">${intl}</p></div></div>
   <p style="margin-top:16px">Nata a Bologna nel 2001, in palestra da quando aveva quattro anni.</p>
-  <h3 style="margin-top:20px">I tuoi record</h3><ul class="lista">${Object.keys(ATT).map(k => { const r = record(k); return `<li class="riga tra" style="padding:11px 0"><span>${ATT[k]}<br><span class="fumo pic">${r ? e(r.gara) + ', ' + corta(r.data) : ''}</span></span><b class="n" style="font-size:22px">${punti(r?.[k])}</b></li>`; }).join('')}</ul>
-  ${capo('Alimentazione', lk('cibo', 'Apri'))}<p class="fumo">Cosa mangiare in allenamento, riposo e gara.</p>
-  <div class="riga tra" style="margin-top:14px"><span>Acqua di oggi: <b class="n">${S.acqua[oggi()] || 0}</b> bicchieri</span>${bt('acqua', 'Aggiungi', '', 'sec')}</div>
+  <h3 style="margin-top:20px">I tuoi record</h3><ul class="lista">${Object.keys(ATT).map(k => { const r = record(k); return `<li class="riga tra" style="padding:11px 0"><span>${ATT[k]}<br><span class="fumo pic">${r ? e(r.gara) + ', ' + dataR(r) : ''}</span></span><b class="n" style="font-size:22px">${punti(r?.[k])}</b></li>`; }).join('')}</ul>
   ${capo('Sponsor e contratti', lk('nuovoSponsor', 'Aggiungi'))}${S.sponsor.length ? `<ul class="lista">${S.sponsor.map(s => { const n = (s.consegne || []).filter(c => !c.fatto).length; return `<li><button class="voce" data-a="sponsor" data-v="${s.id}"><i class="pt sponsor"></i><span class="cresce"><h3>${e(s.nome)}</h3><p class="fumo pic">${e({ contatto: 'In contatto', trattativa: 'In trattativa', attivo: 'Attivo', chiuso: 'Concluso' }[s.stato] || '')}${s.fine ? ', scade ' + corta(s.fine) : ''}${n ? `, ${n} da consegnare` : ''}</p></span>${s.valore ? `<b class="n">${e(s.valore)}</b>` : ''}</button></li>`; }).join('')}</ul>` : `<p class="fumo">Tieni qui marchi, scadenze e contenuti da consegnare.</p>`}
   ${capo('Instagram', lk('igNuovo', 'Aggiorna'))}${ult ? `<div class="duo"><div><p class="fumo pic">Follower</p><p class="grosso">${Number(ult.follower).toLocaleString('it-IT')}</p></div><div><p class="fumo pic">Crescita</p><p class="grosso">${st.length > 1 ? (ult.follower >= pri.follower ? '+' : '') + (ult.follower - pri.follower).toLocaleString('it-IT') : '–'}</p></div><div><p class="fumo pic">Interazioni medie a post</p><p class="grosso">${Math.round(md).toLocaleString('it-IT')}</p></div><div><p class="fumo pic">Copertura, 30 giorni</p><p class="grosso">${ult.copertura ? Number(ult.copertura).toLocaleString('it-IT') : '–'}</p></div></div><p class="fumo pic" style="margin-top:10px">Misurato il ${corta(ult.data)}. La crescita parte dal ${corta(pri.data)}.</p>` : ''}
   ${best ? `<p class="nota" style="margin-top:14px">Il post più forte: “${e(best.titolo)}”, ${best.like.toLocaleString('it-IT')} mi piace. Le tue radici parlano a tante persone.</p>` : ''}
@@ -283,15 +284,16 @@ let F = null;
 function foglio(t, corpo) { const d = $('#foglio'); document.body.append($('#avviso')); d.innerHTML = `<div class="fg"><div class="riga tra" style="align-items:flex-start;margin-bottom:12px"><h2 id="tf">${t}</h2><button class="chiudi" data-a="chiudi" aria-label="Chiudi">${ic('x')}</button></div>${corpo}</div>`; d.setAttribute('aria-labelledby', 'tf'); if (!d.open) d.showModal(); d.scrollTop = 0; }
 const chiudi = () => { const d = $('#foglio'); if (d.open) d.close(); F = null; };
 /* campi: [chiave, etichetta, tipo, valore, opzioni] */
-function modulo(t, campi, ok, extra = '', bottone = 'Salva') {
+function modulo(t, campi, ok, extra = '', bottone = 'Salva', ancora = '') {
   F = ok;
   foglio(t, `<form>${campi.map(([k, l, tp, v, o]) => {
+    if (tp === 'apri') return `<details class="campo"><summary>${l}</summary>`; if (tp === 'chiudi') return '</details>';
     if (tp === 'select') return `<label class="campo"><span>${l}</span><select name="${k}">${Object.entries(o).map(([a, b]) => `<option value="${a}" ${a === String(v) ? 'selected' : ''}>${b}</option>`).join('')}</select></label>`;
-    if (tp === 'testo') return `<label class="campo"><span>${l}</span><textarea name="${k}" maxlength="2000">${e(v)}</textarea></label>`;
+    if (tp === 'testo') return `<label class="campo"><span>${l}</span><textarea name="${k}" maxlength="2000" ${o?.r ? 'required' : ''}>${e(v)}</textarea></label>`;
     if (tp === 'giorni') return `<fieldset class="campo"><legend>${l}</legend><div class="chips">${[1, 2, 3, 4, 5, 6, 0].map(g => `<button type="button" class="chip" aria-pressed="${v.includes(g)}" data-a="tog" data-v="${g}" data-n="${k}">${GIORNI[g]}</button>`).join('')}</div></fieldset>`;
     const n = tp === 'num';
     return `<label class="campo"><span>${l}</span><input name="${k}" type="${n ? 'text' : tp}" ${n ? 'inputmode="decimal"' : ''} value="${e(n && v ? String(v).replace('.', ',') : v)}" ${o?.r ? 'required' : ''} maxlength="160" autocomplete="off" placeholder="${e(o?.p || '')}"></label>`;
-  }).join('')}<p id="err" role="alert" style="color:var(--stop);margin-top:12px"></p><div class="bottoni"><button class="bt largo">${bottone}</button></div></form>${extra}`);
+  }).join('')}<p id="err" role="alert" style="color:var(--stop);margin-top:12px"></p><div class="bottoni"><button class="bt largo">${bottone}</button>${ancora ? `<button class="bt sec largo" name="_ancora" value="1">${ancora}</button>` : ''}</div></form>${extra}`);
 }
 const nv = (s, min = 0, max = 60) => { if (!s?.trim()) return null; const n = Number(s.trim().replace(',', '.')); if (isNaN(n) || n < min || n > max) throw Error(`Controlla il numero “${s}”: deve stare fra ${min} e ${max}.`); return n; };
 
@@ -301,7 +303,7 @@ function fEvento(tipo, x = {}) {
     ...(gara ? [] : [['tipo', 'Che cos\'è', 'select', x.tipo || tipo || 'allenamento', { allenamento: 'Allenamento', extra: 'Extra', recupero: 'Recupero', sponsor: 'Impegno sponsor' }]]),
     ['titolo', gara ? 'Nome della gara' : 'Titolo', 'text', x.titolo || '', { r: 1 }], ['data', gara ? 'Primo giorno' : 'Giorno', 'date', x.data || U.giorno || oggi(), { r: 1 }],
     ...(gara ? [['al', 'Ultimo giorno', 'date', x.al || '']] : []), ['ora', 'Inizio', 'time', x.ora || ''], ...(gara ? [] : [['fine', 'Fine', 'time', x.fine || '']]),
-    ['luogo', 'Dove', 'text', x.luogo || ''], ...(gara ? [['stato', 'Quanto è sicura', 'select', x.stato || 'certa', STATI]] : []), ['note', 'Note', 'testo', x.note || '']
+    ['luogo', 'Dove', 'text', x.luogo || ''], ...(gara ? [['stato', 'Quanto è sicura', 'select', x.stato || 'certa', STATI], ['maglia', 'Con chi gareggi', 'select', x.maglia || '', { '': 'Non indicato', bv: 'Biancoverde Imola', mar: 'Marocco' }]] : []), ['note', 'Note', 'testo', x.note || '']
   ], v => {
     if (gara && v.al && v.al < v.data) throw Error('L\'ultimo giorno viene prima del primo.');
     const o = { ...x, ...v, tipo: gara ? 'gara' : v.tipo, id: x.id || nid() }; S.eventi = [...S.eventi.filter(y => y.id !== o.id), o]; U.giorno = o.data; U.mese = o.data.slice(0, 7); return 'Salvato';
@@ -329,7 +331,7 @@ function fGara(id) {
   const g = gareTutte().find(x => x.id === id) || D.gare.gare.find(x => x.id === id); if (!g) return;
   if (g.mia && !(g.dal <= oggi() && g.al >= oggi())) return fEvento('gara', S.eventi.find(x => x.id === id));
   F = null;
-  foglio(e(g.nome), `${stato(g.stato)}<p style="margin-top:14px"><b>${intervallo(g)}</b>${g.dal ? `, ${quando(g.dal)}` : ''}</p><p class="fumo">${e([g.luogo, g.tipo].filter(Boolean).join('. '))}</p>${g.qualifica ? `<p class="nota" style="margin-top:16px">${e(g.qualifica)}</p>` : ''}${g.nota ? `<p style="margin-top:14px">${e(g.nota)}</p>` : ''}
+  foglio(e(g.nome), `<div class="riga">${stemma(maglia(g))}${stato(g.stato)}</div><p style="margin-top:14px"><b>${intervallo(g)}</b>${g.dal ? `, ${quando(g.dal)}` : ''}</p><p class="fumo">${e([g.luogo, g.tipo].filter(Boolean).join('. '))}</p>${g.qualifica ? `<p class="nota" style="margin-top:16px">${e(g.qualifica)}</p>` : ''}${g.nota ? `<p style="margin-top:14px">${e(g.nota)}</p>` : ''}
   ${!g.mia ? `<h3 style="margin:24px 0 10px">Per te questa gara è</h3><div class="chips">${Object.entries({ ...STATI, no: 'Non la faccio' }).map(([k, t]) => `<button class="chip" aria-pressed="${g.stato === k}" data-a="statogara" data-v="${e(id)}|${k}">${t}</button>`).join('')}</div>` : ''}
   <div class="bottoni">${g.dal ? bt('ics', 'Metti nel calendario iPhone', id, 'sec') : ''}${g.dal && fra(oggi(), g.dal) <= 7 ? bt('modogara', 'Modalità gara', id) : ''}</div>${/^https:\/\//.test(g.fonte || '') ? `<p class="pic" style="margin-top:16px"><a href="${e(g.fonte)}" target="_blank" rel="noopener">Fonte ufficiale o notizia</a></p>` : ''}`);
 }
@@ -338,9 +340,27 @@ function fRis(x = {}) {
     v => { const o = { ...x, ...v, id: x.id || nid() }; delete o.mio; let n = 0, t = 0; for (const k in ATT) { o[k] = nv(v[k], 0, 17); if (o[k]) { n++; t += o[k]; } else delete o[k]; } if (!n) throw Error('Inserisci almeno un punteggio.'); if (n === 4) o.AA = +t.toFixed(3); else delete o.AA; const prima = Object.keys(ATT).filter(k => o[k] > (record(k)?.[k] || 0)); S.ris = [...S.ris.filter(y => y.id !== o.id), o]; return prima.length && !x.id ? `Nuovo record: ${prima.map(k => ATT[k].toLowerCase()).join(', ')}` : 'Risultato salvato'; },
     x.id ? `<div class="bottoni">${bt('togli', 'Elimina', 'ris|' + x.id, 'male')}</div>` : '');
 }
+const LIVELLI = { italia: 'In Italia', 'serie-a': 'Serie A', internazionale: 'Internazionale' };
+const MESI = { '': 'Non ricordo', ...Object.fromEntries(Array.from({ length: 12 }, (_, i) => [i + 1, ini(new Date(2026, i, 1, 12).toLocaleDateString('it-IT', { month: 'long' }))])) };
+function fVecchia(x = {}) {
+  const c = x.data?.split('-').map(Number) || [], anno = x.anno || c[0] || '';
+  modulo(x.id ? 'Modifica gara vecchia' : 'Gara vecchia', [['gara', 'Gara', 'text', x.gara || '', { r: 1, p: 'Per esempio: Campionato regionale' }], ['anno', 'Anno', 'num', anno, { r: 1 }], ['mese', 'Mese', 'select', x.data && x.prec !== 'a' ? c[1] : '', MESI], ['giorno', 'Giorno', 'num', x.data && !x.prec ? c[2] : '', { p: 'Se lo ricordi' }], ['luogo', 'Dove', 'text', x.luogo || ''], ['livello', 'Che gara era', 'select', x.livello || 'italia', LIVELLI],
+    ...Object.entries(ATT).map(([k, t]) => [k, t, 'num', x[k] || '', { p: 'Lascia vuoto se non lo sai' }]), ['AA', 'Totale', 'num', x.AA || '', { p: 'Se hai solo quello, basta' }], ['posizione', 'Posizione', 'text', x.posizione || '', { p: 'Per esempio: 3ª alle parallele' }],
+    ['', 'Difficoltà ed esecuzione, se le hai', 'apri'], ...Object.entries(ATT).flatMap(([k, t]) => [['D' + k, `${t}, difficoltà`, 'num', x.det?.[k]?.D ?? ''], ['E' + k, `${t}, esecuzione`, 'num', x.det?.[k]?.E ?? '']]), ['', '', 'chiudi'],
+    ['conta', 'Vale per i record e i grafici', 'select', x.fuori ? 'no' : 'si', { si: 'Sì', no: 'No, regole o categoria diverse' }], ['nota', 'Cosa ricordi', 'testo', x.nota || '']],
+  v => {
+    const a = nv(v.anno, 2005, +oggi().slice(0, 4)), g = nv(v.giorno, 1, 31), m = +v.mese; if (!Number.isInteger(a) || (g && !Number.isInteger(g))) throw Error('Anno e giorno devono essere numeri interi.');
+    if (g && !m) throw Error('Hai messo il giorno: scegli anche il mese.'); if (m && g > new Date(a, m, 0).getDate()) throw Error('Questo giorno non esiste in quel mese.');
+    let data = `${a}-${String(m || 7).padStart(2, '0')}-${String(g || (m ? 15 : 1)).padStart(2, '0')}`; if (data > oggi()) { if (g || (m && data.slice(0, 7) > oggi().slice(0, 7))) throw Error('Questa data deve ancora arrivare.'); data = m ? oggi() : `${a}-01-01`; }
+    const o = { id: x.id || nid(), vecchia: true, gara: v.gara, data, luogo: v.luogo, livello: v.livello, posizione: v.posizione, nota: v.nota, fonte: 'Inserita da te' }; if (!m) o.prec = 'a'; else if (!g) o.prec = 'm'; if (v.conta === 'no') o.fuori = true;
+    let n = 0, t = 0; const det = {}; for (const k in ATT) { const p = nv(v[k], 0, 30), D1 = nv(v['D' + k], 0, 20), E1 = nv(v['E' + k], 0, 20); if (p) { o[k] = p; n++; t += p; if (!o.fuori && p > 17) throw Error(`${ATT[k]} a ${v[k]}: con le regole di oggi non è possibile. Se era un'altra categoria, scegli “No” in “Vale per i record”.`); if (D1 != null && E1 != null) det[k] = { D: D1, E: E1 }; } else if (D1 != null || E1 != null) throw Error(`Manca il punteggio totale di ${ATT[k].toLowerCase()}.`); }
+    if (Object.keys(det).length) o.det = det; o.AA = nv(v.AA, 0, 130) || (n === 4 ? +t.toFixed(3) : undefined); if (!n && !o.AA && !v.posizione) throw Error('Inserisci almeno un punteggio, il totale o la posizione.');
+    S.ris = [...S.ris.filter(y => y.id !== o.id), o]; U.perf = 'storico'; U.anno = 'tutti'; return 'Aggiunta allo storico';
+  }, x.id ? `<div class="bottoni">${bt('togli', 'Elimina', 'ris|' + x.id, 'male')}</div>` : '', 'Salva', x.id ? '' : 'Salva e aggiungine un\'altra');
+}
 function vediRis(id) {
-  const r = risultati().find(x => x.id === id); if (!r) return; if (r.mio) return fRis(S.ris.find(x => x.id === id)); F = null;
-  foglio(e(r.gara), `<p class="fumo">${corta(r.data)}${r.luogo ? ', ' + e(r.luogo) : ''}</p>${r.posizione ? `<p style="margin-top:8px"><b>${e(r.posizione)}</b></p>` : ''}<table style="margin-top:14px"><thead><tr><th>Attrezzo</th><th>Difficoltà</th><th>Esecuzione</th><th>Totale</th></tr></thead><tbody>${Object.keys(ATT).filter(k => r[k]).map(k => `<tr><td>${ATT[k]}</td><td>${r.det?.[k] ? num(r.det[k].D, 1) : '–'}</td><td>${r.det?.[k] ? punti(r.det[k].E) : '–'}</td><td><b>${punti(r[k])}</b></td></tr>`).join('')}${r.AA ? `<tr><td>Concorso generale</td><td></td><td></td><td><b>${punti(r.AA)}</b></td></tr>` : ''}</tbody></table>${r.nota ? `<p class="nota" style="margin-top:16px">${e(r.nota)}</p>` : ''}<p class="fumo pic" style="margin-top:16px">Fonte: ${e(r.fonte || '')}</p>`);
+  const r = risultati().find(x => x.id === id); if (!r) return; if (r.mio) { const x = S.ris.find(y => y.id === id); return x.vecchia ? fVecchia(x) : fRis(x); } F = null;
+  foglio(e(r.gara), `<p class="fumo">${dataR(r)}${r.luogo ? ', ' + e(r.luogo) : ''}</p>${r.posizione ? `<p style="margin-top:8px"><b>${e(r.posizione)}</b></p>` : ''}<table style="margin-top:14px"><thead><tr><th>Attrezzo</th><th>Difficoltà</th><th>Esecuzione</th><th>Totale</th></tr></thead><tbody>${Object.keys(ATT).filter(k => r[k]).map(k => `<tr><td>${ATT[k]}</td><td>${r.det?.[k] ? num(r.det[k].D, 1) : '–'}</td><td>${r.det?.[k] ? punti(r.det[k].E) : '–'}</td><td><b>${punti(r[k])}</b></td></tr>`).join('')}${r.AA ? `<tr><td>Concorso generale</td><td></td><td></td><td><b>${punti(r.AA)}</b></td></tr>` : ''}</tbody></table>${r.nota ? `<p class="nota" style="margin-top:16px">${e(r.nota)}</p>` : ''}<p class="fumo pic" style="margin-top:16px">Fonte: ${e(r.fonte || '')}</p>`);
 }
 function fLibreria(tipo, d) {
   d = d || oggi(); F = null; const L = tipo === 'extra' ? EXTRA : RECUPERO, x = extraOk(d), vicina = gareTutte().some(g => g.stato === 'certa' && g.dal && fra(d, g.dal) <= 1 && g.al >= d);
@@ -350,10 +370,6 @@ function fSponsor(x = {}) {
   modulo(x.id ? e(x.nome) : 'Nuovo sponsor', [['nome', 'Marchio', 'text', x.nome || '', { r: 1 }], ['stato', 'A che punto siete', 'select', x.stato || 'contatto', { contatto: 'In contatto', trattativa: 'In trattativa', attivo: 'Attivo', chiuso: 'Concluso' }], ['valore', 'Valore', 'text', x.valore || '', { p: 'Per esempio 1.000 € o materiale' }], ['inizio', 'Inizio', 'date', x.inizio || ''], ['fine', 'Fine', 'date', x.fine || ''], ['contatto', 'Persona di contatto', 'text', x.contatto || ''], ['note', 'Accordi', 'testo', x.note || '']],
     v => { const o = { consegne: [], ...x, ...v, id: x.id || nid() }; S.sponsor = [...S.sponsor.filter(y => y.id !== o.id), o]; return 'Sponsor salvato'; },
     x.id ? `<div class="capo"><h3>Da consegnare</h3>${lk('nuovaConsegna', 'Aggiungi', x.id)}</div><ul class="lista">${(x.consegne || []).map(c => `<li class="riga" style="padding:11px 0">${spunta(c.fatto, 'consegna', x.id + '|' + c.id, 'Fatto')}<span class="cresce">${e(c.cosa)}<br><span class="fumo pic">${c.data ? corta(c.data) : ''}</span></span></li>`).join('')}</ul><div class="bottoni">${bt('togli', 'Elimina', 'sponsor|' + x.id, 'male')}</div>` : '');
-}
-function fCibo() {
-  F = null; const t = oggi(), k = U.nutri || (miaGara(t).length ? 'gara' : eventi(t).some(x => x.tipo === 'allenamento') ? 'allenamento' : 'riposo'), c = CIBO[k];
-  foglio('Alimentazione', `<div class="seg">${Object.entries({ allenamento: 'Allenamento', riposo: 'Riposo', gara: 'Gara' }).map(([a, b]) => `<button aria-selected="${a === k}" role="tab" data-a="nutri" data-v="${a}">${b}</button>`).join('')}</div><p style="margin-top:16px"><b>${c[1]}</b></p><ul class="lista" style="margin-top:6px">${c[2].map(r => `<li style="padding:13px 0"><p class="fumo pic">${r[0]}</p><p>${r[1]}</p></li>`).join('')}</ul><p class="nota">Sono idee generali. Falle confermare a chi segue la tua alimentazione. Mangiare abbastanza è parte dell'allenamento.</p>`);
 }
 function fSettimana(primo) {
   const w = S.settimana;
@@ -367,7 +383,7 @@ function modoGara(id) {
 }
 function benvenuto() {
   const fuori = !(navigator.standalone || matchMedia('(display-mode: standalone)').matches);
-  document.body.insertAdjacentHTML('beforeend', `<section class="pieno" id="pieno"><div><img src="icone/icona-180.png" alt="" width="76" height="76" style="border-radius:19px"></div><div class="giu"><h1>Da Bologna a Los Angeles.</h1><p style="margin:18px 0 0;font-size:18px">Ciao Nis. Qui dentro ci sono le tue gare, i tuoi salti e la strada che manca. Il resto lo scrivi tu, un allenamento alla volta.</p>${fuori ? `<p class="nota" style="margin-top:22px">Prima mettila sulla Home: tocca Condividi, poi “Aggiungi alla schermata Home”, e aprila da lì. I dati che scrivi in Safari non passano all'icona.</p>` : ''}<div class="bottoni">${bt('inizia', 'Cominciamo', '', 'largo')}</div></div></section>`);
+  document.body.insertAdjacentHTML('beforeend', `<section class="pieno" id="pieno"><div><img src="icone/icona-180.png" alt="" width="76" height="76" style="border-radius:19px"><div class="riga" style="margin-top:18px">${stemma('bv')}${stemma('mar')}</div></div><div class="giu"><h1>Da Bologna a Los Angeles.</h1><p style="margin:18px 0 0;font-size:18px">Ciao Nis. Qui dentro ci sono le tue gare, i tuoi salti e la strada che manca. Il resto lo scrivi tu, un allenamento alla volta.</p>${fuori ? `<p class="nota" style="margin-top:22px">Prima mettila sulla Home: tocca Condividi, poi “Aggiungi alla schermata Home”, e aprila da lì. I dati che scrivi in Safari non passano all'icona.</p>` : ''}<div class="bottoni">${bt('inizia', 'Cominciamo', '', 'largo')}</div></div></section>`);
 }
 
 /* file */
@@ -389,10 +405,10 @@ function ripristina() {
 }
 
 /* disegno */
-const VISTE = { oggi: vOggi, cal: vCal, perf: vPerf, road: vRoad, io: vIo };
+const VISTE = { oggi: vOggi, cal: vCal, perf: vPerf, cibo: vCibo, road: vRoad, io: vIo };
 function disegna(su) {
   $('#vista').innerHTML = VISTE[U.tab]();
-  $('#barra').innerHTML = Object.entries({ oggi: 'Oggi', cal: 'Calendario', perf: 'Performance', road: 'LA28', io: 'Io' }).map(([k, t]) => `<button data-a="tab" data-v="${k}" ${U.tab === k ? 'aria-current="page"' : ''}>${ic(k)}${t}</button>`).join('');
+  $('#barra').innerHTML = Object.entries({ oggi: 'Oggi', cal: 'Calendario', perf: 'Performance', cibo: 'Cibo', road: 'LA28', io: 'Io' }).map(([k, t]) => `<button data-a="tab" data-v="${k}" ${U.tab === k ? 'aria-current="page"' : ''}>${ic(k)}${t}</button>`).join('');
   if (su) scrollTo(0, 0);
 }
 let ta; function avviso(t) { const a = $('#avviso'), d = $('#foglio'); (d.open ? d : document.body).append(a); a.textContent = t; a.classList.add('su'); clearTimeout(ta); ta = setTimeout(() => a.classList.remove('su'), 2600); }
@@ -419,7 +435,7 @@ const A = {
   raggiunto: v => { S.obiettivi.find(o => o.id === v).fatto = oggi(); fatto('Raggiunto. Brava, Nis.'); },
   ambizione: () => modulo('Alza la meta', Object.entries(ATT).map(([k, t]) => [k, t, 'num', ambizione(k), { r: 1 }]), v => { for (const k in ATT) S.ambizione[k] = nv(v[k], 8, 17); return `Nuova meta: ${num(ambTot(), 1)}`; }, `<p class="fumo pic" style="margin-top:14px">${e(D.q?.ambizione?.spiega || '')}</p>`),
   come: () => foglio('Come si calcola', `<p>È una stima dell'app, non un dato ufficiale. Somma i tuoi migliori quattro attrezzi dell'ultimo anno e guarda quanto spesso un punteggio così supererebbe la linea da battere, lasciando 2,2 punti di incertezza.</p><p style="margin-top:14px"><b>Per LA28:</b> da ${num(D.q.africa.bassa, 3)} a ${num(D.q.africa.alta, 3)}. ${e(D.q.africa.spiega)}</p><p style="margin-top:14px"><b>Per i Mondiali:</b> da ${num(D.q.mondiali.bassa, 3)} a ${num(D.q.mondiali.alta, 3)}. ${e(D.q.mondiali.spiega)}</p><p class="nota" style="margin-top:16px">Si muove da sola quando arriva un risultato nuovo. Le regole di qualifica sono quelle della federazione internazionale.</p>`),
-  cibo: () => fCibo(), nutri: v => { U.nutri = v; fCibo(); }, acqua: () => { S.acqua[oggi()] = (S.acqua[oggi()] || 0) + 1; fatto(); }, settimana: () => fSettimana(),
+  vecchia: () => fVecchia(), acqua: () => { S.acqua[oggi()] = (S.acqua[oggi()] || 0) + 1; fatto(); }, settimana: () => fSettimana(),
   nuovoSponsor: () => fSponsor(), sponsor: v => fSponsor(S.sponsor.find(x => x.id === v)),
   nuovaConsegna: v => modulo('Da consegnare', [['cosa', 'Che cosa', 'text', '', { r: 1, p: 'Per esempio: un reel in palestra' }], ['data', 'Entro il', 'date', '', { r: 1 }]], o => { (S.sponsor.find(x => x.id === v).consegne ||= []).push({ ...o, id: nid(), fatto: false }); return 'Aggiunto al calendario'; }),
   consegna: (v, b) => { const [s, c] = v.split('|'), x = S.sponsor.find(y => y.id === s), k = x.consegne.find(y => y.id === c); k.fatto = !k.fatto; const inF = b.closest('dialog'); fatto(k.fatto ? 'Consegnato' : ''); if (inF) fSponsor(x); },
@@ -432,7 +448,7 @@ const A = {
   parole: v => { $('#pieno').remove(); modulo('Le tue parole', [['p', 'Tre parole prima di salire', 'text', S.parole, { r: 1 }]], o => { S.parole = o.p; setTimeout(() => modoGara(v)); return ''; }); },
   dopoGara: v => { $('#pieno').remove(); fRis({ gara: v }); },
   inizia: () => { $('#pieno').remove(); fSettimana(true); },
-  copia: async () => { if (await condividi(`nis28-${oggi()}.json`, 'application/json', JSON.stringify({ ...S, copia: oggi() }))) { S.copia = oggi(); fatto('Copia pronta'); } }, ripristina
+  copia: async () => { if (await condividi(`nis28-${oggi()}.json`, 'application/json', JSON.stringify({ ...S, copia: oggi() }))) { S.copia = oggi(); fatto('Copia pronta'); } }, ripristina, ...AZIONI_CIBO, ...AZIONI_FRASI
 };
 document.addEventListener('click', ev => {
   const d = $('#foglio'); if (ev.target === d) return chiudi();
@@ -440,14 +456,14 @@ document.addEventListener('click', ev => {
 });
 document.addEventListener('submit', ev => {
   ev.preventDefault(); if (!F) return; const f = F;
-  try { const v = Object.fromEntries([...new FormData(ev.target)].map(([k, x]) => [k, x.trim()])); const t = f(v); chiudi(); fatto(t); } catch (x) { $('#err').textContent = x.message; $('#err').scrollIntoView({ block: 'center' }); }
+  try { const v = Object.fromEntries([...new FormData(ev.target)].map(([k, x]) => [k, x.trim()])); const t = f(v); chiudi(); fatto(t); if (ev.submitter?.name === '_ancora') fVecchia({ anno: v.anno, livello: v.livello }); } catch (x) { $('#err').textContent = x.message; $('#err').scrollIntoView({ block: 'center' }); }
 });
 $('#foglio').addEventListener('close', () => { if ($('#foglio').open) return; document.body.append($('#avviso')); F = null; });
 
 async function carica() {
   const g = n => fetch(`dati/${n}.json`).then(r => r.ok ? r.json() : null).catch(() => null);
-  const [a, b, c, d] = await Promise.all(['gare', 'risultati', 'qualifica', 'instagram'].map(g));
-  D = { gare: a || D.gare, ris: b || D.ris, q: c || D.q, ig: d || D.ig };
+  const [a, b, c, d, f] = await Promise.all(['gare', 'risultati', 'qualifica', 'instagram', 'frasi'].map(g));
+  D = { gare: a || D.gare, ris: b || D.ris, q: c || D.q, ig: d || D.ig, frasi: f?.frasi || D.frasi };
 }
 let giorno = oggi();
 document.addEventListener('visibilitychange', async () => { if (document.hidden) return; await carica(); if (giorno !== oggi()) { giorno = U.giorno = oggi(); U.mese = giorno.slice(0, 7); } if (!$('#foglio').open) disegna(); });

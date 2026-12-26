@@ -102,7 +102,7 @@ td{padding:11px 4px;text-align:right;border-top:1px solid rgba(143,185,255,.12);
 
 /* barra in basso */
 nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 10px);width:min(530px,calc(100% - 24px));display:flex;background:rgba(8,18,48,.78);border:1px solid var(--bordo);border-radius:26px;padding:6px;-webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5);z-index:5}
-nav button{flex:1;min-width:0;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--fumo);border-radius:20px}
+nav button{flex:1 1 auto;min-width:0;padding:0 4px;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px;letter-spacing:-.01em;color:var(--fumo);border-radius:20px}
 nav button[aria-current]{color:#fff;background:linear-gradient(180deg,rgba(47,107,255,.6),rgba(47,107,255,.22))}
 nav svg,.ic{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
@@ -118,6 +118,16 @@ textarea{padding:12px 14px;min-height:92px;resize:vertical}input[type=date],inpu
 option{color:#000}
 #avviso{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 92px);transform:translate(-50%,20px);background:var(--bianco);color:#04102e;font-weight:600;font-size:15px;padding:12px 18px;border-radius:16px;opacity:0;pointer-events:none;transition:.25s;z-index:9;max-width:88vw}
 #avviso.su{opacity:1;transform:translate(-50%,0)}
+
+/* squadre, frase, pasti, sfondo */
+.stemma{width:46px;height:46px;border-radius:13px;flex:none;background:#fff;display:block}.stemma.mini{width:30px;height:30px;border-radius:9px;margin-left:-6px}
+.maglie{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:4px 0 8px}.maglie>div{display:flex;align-items:center;gap:11px;min-width:0}.maglie .stemma{width:58px;height:58px;border-radius:16px}
+.maglie p{line-height:1.2;font-size:15px;min-width:0}.maglie span{display:block;font-size:13px;margin-top:2px}.maglie.grandi{margin:0 0 24px}.maglie.grandi .stemma{width:72px;height:72px;border-radius:20px}
+.frase{font-size:31px;line-height:1.08;margin-top:6px;text-wrap:balance}
+.pasti{list-style:none;margin:16px 0 22px;padding:0}.pasti li{display:flex;align-items:center;gap:14px;padding:13px 0;border-top:1px solid rgba(143,185,255,.12)}.pasti li:first-child{border-top:0}
+.pasti .n{width:58px;font-size:21px;flex:none;color:var(--fumo)}.pasti .ora .n{color:var(--ghiaccio)}.pasti .ora h3{font-size:18px}
+.sfondo{width:190px;aspect-ratio:1290/2796;margin:0 auto;border-radius:28px;overflow:hidden;background:#000;box-shadow:0 0 0 1px var(--bordo)}.sfondo img{width:100%;height:100%;display:block}
+summary{min-height:44px;display:flex;align-items:center;color:var(--ghiaccio);font-weight:600;cursor:pointer}
 
 /* benvenuto e modalita gara */
 .pieno{position:fixed;inset:0;z-index:10;background:radial-gradient(130% 70% at 50% 110%,#1546d8 0,#071a55 40%,#000 78%);overflow:auto;padding:calc(env(safe-area-inset-top) + 24px) 24px calc(env(safe-area-inset-bottom) + 24px);display:flex;flex-direction:column}
