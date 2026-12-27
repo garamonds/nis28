@@ -69,7 +69,7 @@ let D = { gare: { gare: [] }, ris: { risultati: [] }, q: null, ig: { storia: [],
 const U = { tab: 'oggi', mese: oggi().slice(0, 7), giorno: oggi(), filtri: [], gare: 'tutte', perf: 'punteggi', punto: {}, tabella: false, anno: 'tutti', attr: 'VT', cibo: 'diario', cat: 'tutte', pasto: oggi() };
 
 /* calcoli */
-const gareTutte = () => [...D.gare.gare.map(g => ({ ...g, stato: S.statoGare[g.id] || g.stato })), ...S.eventi.filter(x => x.tipo === 'gara').map(x => ({ id: x.id, nome: x.titolo, dal: x.data, al: x.al || x.data, luogo: x.luogo, stato: x.stato || 'certa', tipo: 'Inserita da te', nota: x.note, maglia: x.maglia, mia: true, ora: x.ora }))].filter(g => g.stato !== 'no').sort((a, b) => (a.dal || '9999').localeCompare(b.dal || '9999'));
+const gareTutte = () => [...D.gare.gare.map(g => ({ ...g, stato: S.statoGare[g.id] || g.stato })), ...S.eventi.filter(x => x.tipo === 'gara').map(x => ({ id: x.id, nome: x.titolo, dal: x.data, al: x.al || x.data, luogo: x.luogo, stato: x.stato || 'certa', tipo: x.genere || 'Inserita da te', nota: x.note, maglia: x.maglia || '', mia: true, ora: x.ora, logo: x.logo, paese: x.paese, fonte: x.fonte, fig: x.fig }))].filter(g => g.stato !== 'no').sort((a, b) => (a.dal || '9999').localeCompare(b.dal || '9999'));
 const garaIl = d => gareTutte().filter(g => g.dal && g.dal <= d && (g.al || g.dal) >= d);
 const miaGara = d => garaIl(d).filter(g => g.stato === 'certa' && !g.giorniDaConfermare);
 const SQUADRE = { bv: ['Biancoverde Imola', 'icone/biancoverde.png'], mar: ['Marocco', 'icone/marocco.png'] };
@@ -78,6 +78,8 @@ const stemma = (k, c = '') => SQUADRE[k] ? `<img class="stemma ${c}" src="${SQUA
 /* data di un risultato: per le gare vecchie puo esserci solo l'anno o il mese */
 const dataR = r => r.prec === 'a' ? r.data.slice(0, 4) : r.prec === 'm' ? fmt(r.data, { month: 'long', year: 'numeric' }) : corta(r.data);
 const prossimaGara = () => { const t = oggi(), f = gareTutte().filter(g => g.dal && (g.al || g.dal) >= t && g.id !== 'la28'); return f.find(g => g.stato === 'certa') || f[0]; };
+const prossime = (n = 3) => { const t = oggi(), L = gareTutte().filter(g => g.dal && (g.al || g.dal) >= t && g.stato === 'certa' && g.id !== 'la28').slice(0, n), p = prossimaGara(); return L.length ? L : p ? [p] : []; };
+const manca = g => { const n = fra(oggi(), g.dal); return n > 0 ? [n, n === 1 ? 'giorno' : 'giorni'] : ['Ora', 'in corso']; };
 function eventi(d) {
   const w = S.settimana, g = dt(d).getDay(), out = [];
   if (S.pronta && d >= INIZIO && w.giorni.includes(g) && !S.salta[d] && !miaGara(d).length) out.push({ id: 'w' + d, tipo: 'allenamento', titolo: w.focus[g] || 'Allenamento', data: d, ora: w.ora, fine: w.fine, fisso: true });
@@ -125,24 +127,25 @@ const seg = (k, o) => `<div class="seg" role="tablist">${Object.entries(o).map((
 const spunta = (si, a, v, l) => `<button class="spunta ${si ? 'si' : ''}" data-a="${a}" data-v="${e(v)}" aria-pressed="${!!si}" aria-label="${e(l)}">${si ? ic('si') : ''}</button>`;
 function rigaGara(g) {
   const d = g.dal && dt(g.dal);
-  return `<li><button class="voce" data-a="gara" data-v="${e(g.id)}"><span class="sx">${d ? `<b>${d.getDate()}</b><span>${fmt(g.dal, { month: 'short' })}</span>` : '<b>?</b><span>data</span>'}</span>${stemma(maglia(g), 'mini')}<span class="cresce"><h3>${e(g.nome)}</h3><p class="fumo pic">${e(g.luogo || '')}</p></span>${stato(g.stato)}</button></li>`;
+  return `<li><button class="voce" data-a="gara" data-v="${e(g.id)}"><span class="sx">${d ? `<b>${d.getDate()}</b><span>${fmt(g.dal, { month: 'short' })}</span>` : '<b>?</b><span>data</span>'}</span>${stemmaGara(g, 'mini')}<span class="cresce"><h3>${e(g.nome)}</h3><p class="fumo pic">${e(g.luogo || '')}</p></span>${stato(g.stato)}</button></li>`;
 }
 const rigaEv = x => `<li><button class="voce" data-a="${x.tipo === 'allenamento' ? 'sessione' : x.sponsor ? 'sponsor' : 'evento'}" data-v="${e(x.tipo === 'allenamento' ? x.data + '|' + x.id : x.sponsor || x.id)}"><span class="sx"><b style="font-size:17px">${e(x.ora || '–')}</b></span><i class="pt ${x.tipo}"></i><span class="cresce"><h3>${e(x.titolo)}</h3><p class="fumo pic">${e([x.fine && 'fino alle ' + x.fine, x.luogo, x.fatto && 'fatto'].filter(Boolean).join(', ') || TIPI[x.tipo])}</p></span></button></li>`;
 
 /* ---------- OGGI ---------- */
 function eroe() {
-  const A = [16, 176], B = [128, -96], C = [374, 150], tot = fra(INIZIO, LA28);
+  const A = [16, 176], B = [128, -96], C = [374, 150];
   const P = t => [0, 1].map(i => (1 - t) ** 2 * A[i] + 2 * t * (1 - t) * B[i] + t * t * C[i]);
-  const f = d => Math.max(0, Math.min(1, fra(INIZIO, d) / tot)), ora = Math.max(.012, f(oggi())), p = P(ora);
-  const m = [['Mondiali', '2027-09-29', 'middle', -14, 4], ['Africani', '2028-05-15', 'start', -4, 13]].map(([n, d, an, dy, dx]) => { const q = P(f(d)); return `<circle cx="${q[0]}" cy="${q[1]}" r="5" fill="#000" stroke="#9cc7ff" stroke-width="2"/><text x="${q[0] + dx}" y="${q[1] + dy}" text-anchor="${an}">${n}</text>`; }).join('');
+  const p = P(.012);
+  /* le prossime gare certe sono distribuite lungo l'arco: conta l'ordine, i giorni sono scritti */
+  const G = prossime(), m = G.map((g, i) => { const k = (i + 1) / (G.length + 1), q = P(k), lato = k < .4 ? ['end', -13, -5] : k > .6 ? ['start', 13, -5] : ['middle', 0, -14], [x, u] = manca(g), c = (g.luogo || g.nome).split(',')[0], tx = q[0] + lato[1], ty = q[1] + lato[2]; return `<g data-a="gara" data-v="${e(g.id)}" role="button" aria-label="${e(g.nome)}, ${x} ${u}"><rect x="${lato[0] === 'end' ? tx - 72 : lato[0] === 'start' ? tx - 14 : tx - 43}" y="${ty - 34}" width="86" height="56" fill="transparent"/><circle cx="${q[0]}" cy="${q[1]}" r="6" fill="#000" stroke="#fff" stroke-width="2.5"/><text class="gg" x="${tx}" y="${ty - 15}" text-anchor="${lato[0]}">${x} ${u}</text><text x="${tx}" y="${ty}" text-anchor="${lato[0]}">${e(c.length > 14 ? c.slice(0, 13) + '…' : c)}</text></g>`; }).join('');
   const n = Math.max(0, fra(oggi(), LA28));
-  return `<section class="eroe" aria-label="Mancano ${n} giorni a Los Angeles 2028"><svg viewBox="0 0 390 212" aria-hidden="true"><defs><linearGradient id="v" x1="0" x2="1"><stop stop-color="#fff"/><stop offset=".5" stop-color="#2f6bff"/><stop offset="1" stop-color="#9cc7ff"/></linearGradient><filter id="b" x="-20%" y="-40%" width="140%" height="190%"><feGaussianBlur stdDeviation="9"/></filter></defs>
+  return `<section class="eroe" aria-label="Mancano ${n} giorni a Los Angeles 2028"><svg viewBox="0 -26 390 238"><defs><linearGradient id="v" x1="0" x2="1"><stop stop-color="#fff"/><stop offset=".5" stop-color="#2f6bff"/><stop offset="1" stop-color="#9cc7ff"/></linearGradient><filter id="b" x="-20%" y="-40%" width="140%" height="190%"><feGaussianBlur stdDeviation="9"/></filter><filter id="b2" x="-150%" y="-150%" width="400%" height="400%"><feGaussianBlur stdDeviation="8"/></filter></defs>
   <path d="M${A}Q${B} ${C}" fill="none" stroke="#2f6bff" stroke-width="7" filter="url(#b)" opacity=".85"/><path class="volo" pathLength="1" d="M${A}Q${B} ${C}" fill="none" stroke="url(#v)" stroke-width="4" stroke-linecap="round"/>${m}
-  <circle cx="${p[0]}" cy="${p[1]}" r="17" fill="#9cc7ff" opacity=".4" filter="url(#b)"/><circle cx="${p[0]}" cy="${p[1]}" r="8.500" fill="${{ verde: '#3ddc97', giallo: '#ffc24b', rosso: '#ff7a7a' }[semaforo()?.[0]] || '#fff'}"/><text x="374" y="178" text-anchor="end">Los Angeles</text><text x="${Math.max(8, p[0] - 8)}" y="${p[1] + 26}">Tu, oggi</text></svg>
+  <circle cx="${p[0]}" cy="${p[1]}" r="15" fill="#9cc7ff" opacity=".45" filter="url(#b2)"/><circle cx="${p[0]}" cy="${p[1]}" r="8.500" fill="${{ verde: '#3ddc97', giallo: '#ffc24b', rosso: '#ff7a7a' }[semaforo()?.[0]] || '#fff'}"/><text x="374" y="178" text-anchor="end">Los Angeles</text><text x="${Math.max(8, p[0] - 8)}" y="${p[1] + 26}">Tu, oggi</text></svg>
   <div class="giorni"><b>${n}</b><span class="fumo">giorni a LA28</span></div></section>`;
 }
 function vOggi() {
-  const t = oggi(), ev = eventi(t), s = semaforo(), g = prossimaGara(), inGara = miaGara(t)[0], m = S.mattina[t];
+  const t = oggi(), ev = eventi(t), s = semaforo(), inGara = miaGara(t)[0], m = S.mattina[t];
   const all = ev.find(x => x.tipo === 'allenamento'), ses = S.sessioni[t] || {};
   const obj = S.obiettivi.filter(o => !o.fatto);
   const dom = Array.from({ length: 14 }, (_, i) => piu(t, i + 1)).map(d => eventi(d).find(x => x.tipo === 'allenamento')).filter(Boolean).slice(0, 3);
@@ -162,7 +165,8 @@ function vOggi() {
   } else h += `<p class="fumo">Nessun allenamento in programma. ${inGara ? '' : 'Recupera bene.'}</p>`;
   const altri = ev.filter(x => x !== all); if (altri.length) h += `<ul class="lista">${altri.map(rigaEv).join('')}</ul>`;
   if (dom.length) h += capo('Prossimi allenamenti', lk('tab', 'Calendario', 'cal')) + `<ul class="lista">${dom.map(a => `<li><button class="voce" data-a="sessione" data-v="${a.data}|${a.id}"><span class="sx"><b>${dt(a.data).getDate()}</b><span>${GIORNI[dt(a.data).getDay()]}</span></span><span class="cresce"><h3>${e(a.titolo)}</h3><p class="fumo pic">${e(a.ora || '')}</p></span></button></li>`).join('')}</ul>`;
-  if (g && !inGara) h += capo('Prossima gara', lk('tab', 'Tutte', 'road')) + `<button class="pan forte" style="width:100%;display:block" data-a="gara" data-v="${e(g.id)}"><span class="riga tra">${stemma(maglia(g))}<span class="cresce"><h3 style="font-size:19px">${e(g.nome)}</h3><p>${intervallo(g)}, ${e(g.luogo)}</p></span><span class="grosso">${fra(t, g.dal)}<small style="display:block;font:400 13px var(--testo);letter-spacing:0">giorni</small></span></span></button>`;
+  const PG = prossime().filter(x => x.id !== inGara?.id), gg = (x, c) => { const [n, u] = manca(x); return `<span class="${c}">${n}<small>${u}</small></span>`; };
+  if (PG.length) h += capo(PG[0].stato === 'certa' ? 'Prossime gare certe' : 'Prossima gara', lk('tab', 'Tutte', 'road')) + PG.map((x, i) => i ? `<button class="voce filo" data-a="gara" data-v="${e(x.id)}">${stemmaGara(x)}<span class="cresce"><h3>${e(x.nome)}</h3><p class="fumo pic">${e([intervallo(x), x.luogo].filter(Boolean).join(', '))}</p></span>${gg(x, 'conto')}</button>` : `<button class="pan forte" style="width:100%;display:block;margin-bottom:6px" data-a="gara" data-v="${e(x.id)}"><span class="riga tra">${stemmaGara(x)}<span class="cresce"><h3 style="font-size:19px">${e(x.nome)}</h3><p>${e([intervallo(x), x.luogo].filter(Boolean).join(', '))}</p></span>${gg(x, 'conto grande')}</span></button>`).join('') + `<div class="bottoni">${bt('cercaGara', ic('piu') + 'Aggiungi una gara', '', 'sec')}</div>`;
   if (scad.length) h += capo('Scadenze sponsor') + `<ul class="lista">${scad.map(c => `<li class="riga" style="padding:12px 0">${spunta(false, 'consegna', c.s.id + '|' + c.id, 'Segna come fatto')}<div class="cresce"><h3>${e(c.cosa)}</h3><p class="fumo pic">${e(c.s.nome)}, ${quando(c.data)}</p></div></li>`).join('')}</ul>`;
   h += capo('I tuoi obiettivi', lk('obiettivo', 'Aggiungi'));
   h += obj.length ? `<ul class="lista">${obj.map(o => `<li class="riga" style="padding:12px 0">${spunta(false, 'raggiunto', o.id, 'Segna come raggiunto')}<button class="cresce" data-a="obiettivo" data-v="${o.id}"><h3>${e(o.testo)}</h3><p class="fumo pic">${o.data ? 'Entro il ' + corta(o.data) : 'Senza scadenza'}</p></button></li>`).join('')}</ul>` : `<p class="fumo">Scrivi il primo: qualcosa che vuoi vedere succedere questo mese.</p>`;
@@ -226,7 +230,7 @@ function vPerf() {
     const T = risultati(), anni = [...new Set(T.map(r => r.data.slice(0, 4)))], R = T.filter(r => U.anno === 'tutti' || r.data.startsWith(U.anno));
     h += `<section class="pan" style="margin-top:16px"><h3>Hai gareggiato prima?</h3><p class="fumo pic">Aggiungi le gare vecchie: basta l'anno, anche con un solo punteggio.</p><div class="bottoni">${bt('vecchia', ic('piu') + 'Gara vecchia')}</div></section><div class="chips scorri" style="margin-top:16px">${['tutti', ...anni].map(y => `<button class="chip" aria-pressed="${U.anno === y}" data-a="u" data-k="anno" data-v="${y}">${ini(y)}</button>`).join('')}</div><div class="riga tra"><p class="fumo pic">${R.length} ${R.length === 1 ? 'gara' : 'gare'}, controllate il ${corta(D.ris.aggiornato || INIZIO)}</p>${lk('tabella', U.tabella ? 'Vedi elenco' : 'Vedi tabella')}</div>`;
     if (U.tabella) h += `<table><thead><tr><th>Gara</th>${['VT', 'UB', 'BB', 'FX'].map(k => `<th title="${ATT[k]}">${{ VT: 'Volt.', UB: 'Par.', BB: 'Trave', FX: 'Corpo' }[k]}</th>`).join('')}</tr></thead><tbody>${R.map(r => `<tr><td>${e(r.gara)}<br><span class="fumo">${dataR(r)}</span></td>${Object.keys(ATT).map(k => `<td>${punti(r[k])}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
-    else h += `<ul class="lista">${R.map(r => `<li><button class="voce" data-a="ris" data-v="${e(r.id)}" style="align-items:flex-start"><span class="sx">${r.prec === 'a' ? `<b>${r.data.slice(0, 4)}</b>` : r.prec === 'm' ? `<b>${fmt(r.data, { month: 'short' })}</b><span>${r.data.slice(0, 4)}</span>` : `<b>${dt(r.data).getDate()}</b><span>${fmt(r.data, { month: 'short' })}<br>${r.data.slice(0, 4)}</span>`}</span><span class="cresce"><h3>${e(r.gara)}</h3><p class="fumo pic">${e([r.luogo, r.posizione].filter(Boolean).join(', '))}</p><p class="pic" style="margin-top:5px">${Object.keys(ATT).filter(k => r[k]).map(k => `<span style="white-space:nowrap;margin-right:12px"><span class="fumo">${ATT[k]}</span> <b class="n">${punti(r[k])}</b></span>`).join('')}${r.AA && !Object.keys(ATT).some(k => r[k]) ? `<span class="fumo">Totale</span> <b class="n">${punti(r.AA)}</b>` : ''}</p></span></button></li>`).join('')}</ul>`;
+    else h += `<ul class="lista">${R.map(r => `<li><button class="voce" data-a="ris" data-v="${e(r.id)}" style="align-items:flex-start"><span class="sx">${r.prec === 'a' ? `<b>${r.data.slice(0, 4)}</b>` : r.prec === 'm' ? `<b>${fmt(r.data, { month: 'short' })}</b><span>${r.data.slice(0, 4)}</span>` : `<b>${dt(r.data).getDate()}</b><span>${fmt(r.data, { month: 'short' })}<br>${r.data.slice(0, 4)}</span>`}</span><span class="cresce"><h3>${e(r.gara)}</h3><p class="fumo pic">${e([r.luogo, r.posizione].filter(Boolean).join(', '))}</p><p class="pic" style="margin-top:5px">${Object.keys(ATT).filter(k => r[k]).map(k => `<span style="white-space:nowrap;margin-right:12px"><span class="fumo">${ATT[k]}</span> <b class="n">${punti(r[k])}</b></span>`).join(' ')}${r.AA && !Object.keys(ATT).some(k => r[k]) ? `<span class="fumo">Totale</span> <b class="n">${punti(r.AA)}</b>` : ''}</p></span></button></li>`).join('')}</ul>`;
   }
   return h;
 }
@@ -249,7 +253,7 @@ function vRoad() {
   <li><i class="pt certa"></i><h3>Los Angeles, 15 luglio 2028</h3><p class="fumo pic">Le iscrizioni chiudono il 26 giugno.</p></li></ol>`;
   if (q) h += `<h2>Quanto siamo vicine</h2><section class="pan"><h3>Posto a LA28 dagli Africani</h3><div style="margin-top:12px">${scala(fascia(pot, q.africa), 'Con i punteggi di oggi')}${scala(fascia(amb, q.africa), `Quando farai ${num(amb, 1)}`)}</div><h3 style="margin-top:8px">Posto ai Mondiali 2027</h3><div style="margin-top:12px">${scala(fascia(pot, q.mondiali), 'Con i punteggi di oggi')}${scala(fascia(amb, q.mondiali), `Quando farai ${num(amb, 1)}`)}</div>${lk('come', 'Come si calcola')}</section>
   <h3 style="margin:24px 0 4px">Cosa la sposta di più</h3><ul class="lista">${Object.keys(ATT).map(k => [k, ambizione(k) - (migliore(k)?.[k] || 0)]).sort((a, b) => b[1] - a[1]).map(([k, d]) => `<li class="riga tra" style="padding:12px 0"><span>${ATT[k]}</span><span class="n">${d > 0 ? '+' + num(d) : 'meta raggiunta'}</span></li>`).join('')}</ul><p class="fumo pic">Punti che separano il tuo migliore dell'ultimo anno dalla meta.</p>`;
-  h += capo('Gare', bt('nuovo', ic('piu') + 'La tua gara', 'gara')) + `<p class="fumo pic" style="margin:-4px 0 12px">Calendario ufficiale verificato il ${corta(D.gare.aggiornato || INIZIO)}. Le tue si aggiungono qui.</p><div class="chips scorri">${Object.entries({ tutte: 'Tutte', ...STATI, mie: 'Inserite da te' }).map(([k, x]) => `<button class="chip" aria-pressed="${F === k}" data-a="u" data-k="gare" data-v="${k}">${x}</button>`).join('')}</div>`;
+  h += capo('Gare', bt('cercaGara', ic('piu') + 'Aggiungi')) + `<p class="fumo pic" style="margin:-4px 0 12px">Calendario ufficiale verificato il ${corta(D.gare.aggiornato || INIZIO)}. Ne manca una? Tocca Aggiungi e la cerco io.</p><div class="chips scorri">${Object.entries({ tutte: 'Tutte', ...STATI, mie: 'Inserite da te' }).map(([k, x]) => `<button class="chip" aria-pressed="${F === k}" data-a="u" data-k="gare" data-v="${k}">${x}</button>`).join('')}</div>`;
   h += conf.slice(0, 3).map(([a, b]) => `<p class="nota" style="margin-top:14px">${e(a.nome)} e ${e(b.nome)}: stessi giorni, dovrai scegliere.</p>`).join('');
   h += L.length ? `<ul class="lista" style="margin-top:8px">${L.map(rigaGara).join('')}</ul>` : `<p class="vuoto">Nessuna gara qui.</p>`;
   return h;
@@ -265,8 +269,8 @@ function vIo() {
   <p style="margin-top:16px">Nata a Bologna nel 2001, in palestra da quando aveva quattro anni.</p>
   <h3 style="margin-top:20px">I tuoi record</h3><ul class="lista">${Object.keys(ATT).map(k => { const r = record(k); return `<li class="riga tra" style="padding:11px 0"><span>${ATT[k]}<br><span class="fumo pic">${r ? e(r.gara) + ', ' + dataR(r) : ''}</span></span><b class="n" style="font-size:22px">${punti(r?.[k])}</b></li>`; }).join('')}</ul>
   ${capo('Sponsor e contratti', lk('nuovoSponsor', 'Aggiungi'))}${S.sponsor.length ? `<ul class="lista">${S.sponsor.map(s => { const n = (s.consegne || []).filter(c => !c.fatto).length; return `<li><button class="voce" data-a="sponsor" data-v="${s.id}"><i class="pt sponsor"></i><span class="cresce"><h3>${e(s.nome)}</h3><p class="fumo pic">${e({ contatto: 'In contatto', trattativa: 'In trattativa', attivo: 'Attivo', chiuso: 'Concluso' }[s.stato] || '')}${s.fine ? ', scade ' + corta(s.fine) : ''}${n ? `, ${n} da consegnare` : ''}</p></span>${s.valore ? `<b class="n">${e(s.valore)}</b>` : ''}</button></li>`; }).join('')}</ul>` : `<p class="fumo">Tieni qui marchi, scadenze e contenuti da consegnare.</p>`}
-  ${capo('Instagram', lk('igNuovo', 'Aggiorna'))}${ult ? `<div class="duo"><div><p class="fumo pic">Follower</p><p class="grosso">${Number(ult.follower).toLocaleString('it-IT')}</p></div><div><p class="fumo pic">Crescita</p><p class="grosso">${st.length > 1 ? (ult.follower >= pri.follower ? '+' : '') + (ult.follower - pri.follower).toLocaleString('it-IT') : '–'}</p></div><div><p class="fumo pic">Interazioni medie a post</p><p class="grosso">${Math.round(md).toLocaleString('it-IT')}</p></div><div><p class="fumo pic">Copertura, 30 giorni</p><p class="grosso">${ult.copertura ? Number(ult.copertura).toLocaleString('it-IT') : '–'}</p></div></div><p class="fumo pic" style="margin-top:10px">Misurato il ${corta(ult.data)}. La crescita parte dal ${corta(pri.data)}.</p>` : ''}
-  ${best ? `<p class="nota" style="margin-top:14px">Il post più forte: “${e(best.titolo)}”, ${best.like.toLocaleString('it-IT')} mi piace. Le tue radici parlano a tante persone.</p>` : ''}
+  ${capo('Instagram', lk('igNuovo', 'Aggiorna'))}${ult ? `<div class="duo"><div><p class="fumo pic">Follower</p><p class="grosso">${Number(ult.follower).toLocaleString('it-IT', { useGrouping: 'always' })}</p></div><div><p class="fumo pic">Crescita</p><p class="grosso">${st.length > 1 ? (ult.follower >= pri.follower ? '+' : '') + (ult.follower - pri.follower).toLocaleString('it-IT', { useGrouping: 'always' }) : '–'}</p></div><div><p class="fumo pic">Interazioni medie a post</p><p class="grosso">${Math.round(md).toLocaleString('it-IT', { useGrouping: 'always' })}</p></div><div><p class="fumo pic">Copertura, 30 giorni</p><p class="grosso">${ult.copertura ? Number(ult.copertura).toLocaleString('it-IT', { useGrouping: 'always' }) : '–'}</p></div></div><p class="fumo pic" style="margin-top:10px">Misurato il ${corta(ult.data)}. La crescita parte dal ${corta(pri.data)}.</p>` : ''}
+  ${best ? `<p class="nota" style="margin-top:14px">Il post più forte: “${e(best.titolo)}”, ${best.like.toLocaleString('it-IT', { useGrouping: 'always' })} mi piace. Le tue radici parlano a tante persone.</p>` : ''}
   <div class="riga" style="gap:18px">${lk('igPost', 'Ultimi post')}${lk('igPro', 'Account professionale')}</div>
   <h2>I tuoi dati</h2><p class="fumo">Voti, pasti, allenamenti e contratti restano solo su questo telefono. ${S.copia ? 'Ultima copia: ' + corta(S.copia) + '.' : 'Salva una copia ogni tanto.'}</p>
   <div class="bottoni">${bt('copia', 'Salva una copia', '', 'sec')}${bt('ripristina', 'Ripristina', '', 'sec')}</div>`;
@@ -280,7 +284,7 @@ const chiudi = () => { const d = $('#foglio'); if (d.open) d.close(); F = null; 
 function modulo(t, campi, ok, extra = '', bottone = 'Salva', ancora = '') {
   F = ok;
   foglio(t, `<form>${campi.map(([k, l, tp, v, o]) => {
-    if (tp === 'apri') return `<details class="campo"><summary>${l}</summary>`; if (tp === 'chiudi') return '</details>';
+    if (tp === 'html') return l; if (tp === 'apri') return `<details class="campo"><summary>${l}</summary>`; if (tp === 'chiudi') return '</details>';
     if (tp === 'select') return `<label class="campo"><span>${l}</span><select name="${k}">${Object.entries(o).map(([a, b]) => `<option value="${a}" ${a === String(v) ? 'selected' : ''}>${b}</option>`).join('')}</select></label>`;
     if (tp === 'testo') return `<label class="campo"><span>${l}</span><textarea name="${k}" maxlength="2000" ${o?.r ? 'required' : ''}>${e(v)}</textarea></label>`;
     if (tp === 'giorni') return `<fieldset class="campo"><legend>${l}</legend><div class="chips">${[1, 2, 3, 4, 5, 6, 0].map(g => `<button type="button" class="chip" aria-pressed="${v.includes(g)}" data-a="tog" data-v="${g}" data-n="${k}">${GIORNI[g]}</button>`).join('')}</div></fieldset>`;
@@ -291,16 +295,14 @@ function modulo(t, campi, ok, extra = '', bottone = 'Salva', ancora = '') {
 const nv = (s, min = 0, max = 60) => { if (!s?.trim()) return null; const n = Number(s.trim().replace(',', '.')); if (isNaN(n) || n < min || n > max) throw Error(`Controlla il numero “${s}”: deve stare fra ${min} e ${max}.`); return n; };
 
 function fEvento(tipo, x = {}) {
-  const nuovo = !x.id, gara = tipo === 'gara';
-  modulo(nuovo ? (gara ? 'La tua gara' : 'Aggiungi al calendario') : 'Modifica', [
-    ...(gara ? [] : [['tipo', 'Che cos\'è', 'select', x.tipo || tipo || 'allenamento', { allenamento: 'Allenamento', extra: 'Extra', recupero: 'Recupero', sponsor: 'Impegno sponsor' }]]),
-    ['titolo', gara ? 'Nome della gara' : 'Titolo', 'text', x.titolo || '', { r: 1 }], ['data', gara ? 'Primo giorno' : 'Giorno', 'date', x.data || U.giorno || oggi(), { r: 1 }],
-    ...(gara ? [['al', 'Ultimo giorno', 'date', x.al || '']] : []), ['ora', 'Inizio', 'time', x.ora || ''], ...(gara ? [] : [['fine', 'Fine', 'time', x.fine || '']]),
-    ['luogo', 'Dove', 'text', x.luogo || ''], ...(gara ? [['stato', 'Quanto è sicura', 'select', x.stato || 'certa', STATI], ['maglia', 'Con chi gareggi', 'select', x.maglia || '', { '': 'Non indicato', bv: 'Biancoverde Imola', mar: 'Marocco' }]] : []), ['note', 'Note', 'testo', x.note || '']
-  ], v => {
-    if (gara && v.al && v.al < v.data) throw Error('L\'ultimo giorno viene prima del primo.');
-    const o = { ...x, ...v, tipo: gara ? 'gara' : v.tipo, id: x.id || nid() }; S.eventi = [...S.eventi.filter(y => y.id !== o.id), o]; U.giorno = o.data; U.mese = o.data.slice(0, 7); return 'Salvato';
-  }, nuovo ? '' : `<div class="bottoni">${bt('ics', 'Metti nel calendario iPhone', x.id, 'sec')}${bt('togli', 'Elimina', 'eventi|' + x.id, 'male')}</div>`);
+  if (tipo === 'gara') return x.id ? fGaraMia(x) : fCerca();
+  const nuovo = !x.id;
+  modulo(nuovo ? 'Aggiungi al calendario' : 'Modifica', [
+    ...(nuovo ? [['', `<div class="bottoni" style="margin-top:4px">${bt('cercaGara', 'È una gara? Cercala', '', 'sec')}</div>`, 'html']] : []),
+    ['tipo', 'Che cos\'è', 'select', x.tipo || tipo || 'allenamento', { allenamento: 'Allenamento', extra: 'Extra', recupero: 'Recupero', sponsor: 'Impegno sponsor' }],
+    ['titolo', 'Titolo', 'text', x.titolo || '', { r: 1 }], ['data', 'Giorno', 'date', x.data || U.giorno || oggi(), { r: 1 }], ['ora', 'Inizio', 'time', x.ora || ''], ['fine', 'Fine', 'time', x.fine || ''], ['luogo', 'Dove', 'text', x.luogo || ''], ['note', 'Note', 'testo', x.note || '']
+  ], v => { const o = { ...x, ...v, id: x.id || nid() }; S.eventi = [...S.eventi.filter(y => y.id !== o.id), o]; U.giorno = o.data; U.mese = o.data.slice(0, 7); return 'Salvato'; },
+  nuovo ? '' : `<div class="bottoni">${bt('ics', 'Metti nel calendario iPhone', x.id, 'sec')}${bt('togli', 'Elimina', 'eventi|' + x.id, 'male')}</div>`);
 }
 function fSessione(d, id) {
   const s = S.sessioni[d] || {}, x = eventi(d).find(y => y.id === id), L = (s.salti || []).map(i => S.salti.find(y => y.id === i)).filter(Boolean);
@@ -308,7 +310,7 @@ function fSessione(d, id) {
   modulo(lunga(d), [['carico', 'Quanto è stato duro', 'select', s.carico || '', { '': 'Scegli', 1: 'Leggero', 2: 'Facile', 3: 'Medio', 4: 'Duro', 5: 'Durissimo' }], ['bene', 'Una cosa andata bene', 'text', s.bene || '', { p: 'Anche piccola' }], ['parere', 'Com\'è andata', 'testo', s.parere || ''], ['coach', 'Cosa ha detto la tua allenatrice', 'testo', s.coach || '']],
     v => { S.sessioni[d] = { ...S.sessioni[d], ...v, carico: +v.carico || 0, fatta: !!(v.carico || v.bene || v.parere || v.coach) }; return 'Allenamento salvato'; },
     `<h3 style="margin-top:26px">Salti e voti</h3>${L.map(y => `<div style="margin-top:14px"><div class="riga tra"><span>${e(y.nome)}</span><span class="fumo pic">${ATT[y.attr]}</span></div>${voti(d, y.id, s.voti?.[y.id])}</div>`).join('') || '<p class="fumo pic">Nessun salto scelto per questo giorno.</p>'}
-    <div class="bottoni">${bt('scegliSalti', 'Scegli i salti', d, 'sec')}${x.fisso ? bt('sposta', 'Cambia orario', d, 'sec') + bt('salta', 'Salta questo giorno', d, 'male') : bt('evento', 'Cambia orario', id, 'sec')}</div>`);
+    <div class="bottoni">${bt('scegliSalti', 'Salti', d, 'sec')}${x.fisso ? bt('sposta', 'Orario', d, 'sec') + bt('salta', 'Non vado', d, 'male') : bt('evento', 'Cambia orario', id, 'sec')}</div>`);
 }
 function fScegli(d) {
   const s = S.sessioni[d]?.salti || [];
@@ -321,12 +323,11 @@ function fSalto(x = {}) {
     x.id ? `${v.length ? `<h3 style="margin-top:24px">Ultimi voti</h3><p class="n" style="font-size:20px;margin-top:6px">${v.slice(-10).map(p => p[1]).join('  ')}</p>` : ''}<div class="bottoni">${bt('togli', 'Elimina', 'salti|' + x.id, 'male')}</div>` : '');
 }
 function fGara(id) {
-  const g = gareTutte().find(x => x.id === id) || D.gare.gare.find(x => x.id === id); if (!g) return;
-  if (g.mia && !(g.dal <= oggi() && g.al >= oggi())) return fEvento('gara', S.eventi.find(x => x.id === id));
+  const g = gareTutte().find(x => x.id === id) || D.gare.gare.filter(x => x.id === id).map(x => ({ ...x, stato: S.statoGare[id] || x.stato }))[0]; if (!g) return;
   F = null;
-  foglio(e(g.nome), `<div class="riga">${stemma(maglia(g))}${stato(g.stato)}</div><p style="margin-top:14px"><b>${intervallo(g)}</b>${g.dal ? `, ${quando(g.dal)}` : ''}</p><p class="fumo">${e([g.luogo, g.tipo].filter(Boolean).join('. '))}</p>${g.qualifica ? `<p class="nota" style="margin-top:16px">${e(g.qualifica)}</p>` : ''}${g.nota ? `<p style="margin-top:14px">${e(g.nota)}</p>` : ''}
+  foglio(e(g.nome), `<div class="riga">${logoOk(g.logo) ? stemmaGara(g) + stemma(maglia(g)) : stemmaGara(g)}${stato(g.stato)}</div><p style="margin-top:14px"><b>${intervallo(g)}</b>${g.dal ? `, ${quando(g.dal)}` : ''}</p><p class="fumo">${e([g.luogo, g.tipo].filter(Boolean).join('. '))}</p>${g.qualifica ? `<p class="nota" style="margin-top:16px">${e(g.qualifica)}</p>` : ''}${g.nota ? `<p style="margin-top:14px">${e(g.nota)}</p>` : ''}
   ${!g.mia ? `<h3 style="margin:24px 0 10px">Per te questa gara è</h3><div class="chips">${Object.entries({ ...STATI, no: 'Non la faccio' }).map(([k, t]) => `<button class="chip" aria-pressed="${g.stato === k}" data-a="statogara" data-v="${e(id)}|${k}">${t}</button>`).join('')}</div>` : ''}
-  <div class="bottoni">${g.dal ? bt('ics', 'Metti nel calendario iPhone', id, 'sec') : ''}${g.dal && fra(oggi(), g.dal) <= 7 ? bt('modogara', 'Modalità gara', id) : ''}</div>${/^https:\/\//.test(g.fonte || '') ? `<p class="pic" style="margin-top:16px"><a href="${e(g.fonte)}" target="_blank" rel="noopener">Fonte ufficiale o notizia</a></p>` : ''}`);
+  <div class="bottoni">${g.dal ? bt('ics', 'Metti nel calendario iPhone', id, 'sec') : ''}${g.mia ? bt('modGara', 'Modifica', id, 'sec') : ''}${g.dal && fra(oggi(), g.dal) <= 7 ? bt('modogara', 'Modalità gara', id) : ''}</div>${/^https:\/\//.test(g.fonte || '') ? `<p class="pic" style="margin-top:16px"><a href="${e(g.fonte)}" target="_blank" rel="noopener">Apri la fonte</a></p>` : ''}`);
 }
 function fRis(x = {}) {
   modulo(x.id ? 'Modifica risultato' : 'Nuovo risultato', [['gara', 'Gara', 'text', x.gara || '', { r: 1 }], ['data', 'Giorno', 'date', x.data || oggi(), { r: 1 }], ...Object.entries(ATT).map(([k, t]) => [k, t, 'num', x[k] || '', { p: 'Se non hai fatto questo attrezzo, lascia vuoto' }]), ['posizione', 'Posizione', 'text', x.posizione || ''], ['nota', 'Cosa ti porti a casa', 'testo', x.nota || '']],
@@ -397,7 +398,7 @@ const VISTE = { oggi: vOggi, cal: vCal, perf: vPerf, cibo: vCibo, road: vRoad, i
 function disegna(su) {
   $('#vista').innerHTML = VISTE[U.tab]();
   $('#barra').innerHTML = Object.entries({ oggi: 'Oggi', cal: 'Calendario', perf: 'Performance', cibo: 'Cibo', road: 'LA28', io: 'Io' }).map(([k, t]) => `<button data-a="tab" data-v="${k}" ${U.tab === k ? 'aria-current="page"' : ''}>${ic(k)}${t}</button>`).join('');
-  if (su) scrollTo(0, 0);
+  $('#vista').classList.toggle('entra', !!su); if (su) scrollTo(0, 0);
 }
 let ta; function avviso(t) { const a = $('#avviso'), d = $('#foglio'); (d.open ? d : document.body).append(a); a.textContent = t; a.classList.add('su'); clearTimeout(ta); ta = setTimeout(() => a.classList.remove('su'), 2600); }
 const fatto = t => { salva(); disegna(); if (t) avviso(t); };
@@ -426,21 +427,21 @@ const A = {
   nuovaConsegna: v => modulo('Da consegnare', [['cosa', 'Che cosa', 'text', '', { r: 1, p: 'Per esempio: un reel in palestra' }], ['data', 'Entro il', 'date', '', { r: 1 }]], o => { (S.sponsor.find(x => x.id === v).consegne ||= []).push({ ...o, id: nid(), fatto: false }); return 'Aggiunto al calendario'; }),
   consegna: (v, b) => { const [s, c] = v.split('|'), x = S.sponsor.find(y => y.id === s), k = x.consegne.find(y => y.id === c); k.fatto = !k.fatto; const inF = b.closest('dialog'); fatto(k.fatto ? 'Consegnato' : ''); if (inF) fSponsor(x); },
   igNuovo: () => modulo('Aggiorna Instagram', [['data', 'Giorno', 'date', oggi(), { r: 1 }], ['follower', 'Follower', 'num', '', { r: 1 }], ['copertura', 'Copertura degli ultimi 30 giorni', 'num', '', { p: 'La trovi negli Insight' }]], v => { S.ig = [...S.ig.filter(x => x.data !== v.data), { data: v.data, follower: nv(v.follower.replace(/\./g, ''), 0, 1e9), copertura: nv(v.copertura.replace(/\./g, ''), 0, 1e10) }]; return 'Instagram aggiornato'; }),
-  igPost: () => foglio('Ultimi post', `<ul class="lista">${D.ig.post.map(p => `<li style="padding:13px 0"><h3>${e(p.titolo)}</h3><p class="fumo pic">${corta(p.data)}, ${p.like.toLocaleString('it-IT')} mi piace, ${p.commenti} commenti${p.visual ? `, ${p.visual.toLocaleString('it-IT')} visualizzazioni` : ''}</p></li>`).join('')}</ul>`),
+  igPost: () => foglio('Ultimi post', `<ul class="lista">${D.ig.post.map(p => `<li style="padding:13px 0"><h3>${e(p.titolo)}</h3><p class="fumo pic">${corta(p.data)}, ${p.like.toLocaleString('it-IT', { useGrouping: 'always' })} mi piace, ${p.commenti} commenti${p.visual ? `, ${p.visual.toLocaleString('it-IT', { useGrouping: 'always' })} visualizzazioni` : ''}</p></li>`).join('')}</ul>`),
   igPro: () => foglio('Account professionale', `<p>Gratis, due minuti. Ti fa vedere copertura, salvataggi e chi ti segue: è quello che chiedono gli sponsor.</p><ol style="padding-left:20px;margin-top:14px"><li>Apri il tuo profilo e tocca le tre righe in alto.</li><li>Cerca “Tipo di account e strumenti”.</li><li>Tocca “Passa a un account professionale”.</li><li>Scegli la categoria Atleta e poi Creator.</li></ol><p style="margin-top:14px">Poi torna qui e tocca Aggiorna per segnare la copertura.</p>`),
   togli: v => { const [k, i] = v.split('|'); if (!confirm('Eliminare per sempre?')) return; S[k] = S[k].filter(x => x.id !== i); if (k === 'salti') Object.values(S.sessioni).forEach(s => { s.salti = s.salti?.filter(x => x !== i); if (s.voti) delete s.voti[i]; }); chiudi(); fatto('Eliminato'); },
   tog: (v, b) => b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'), ics,
   modogara: v => modoGara(v), fineGara: () => $('#pieno').remove(), riscalda: v => { const [i, n] = v.split('|'); (S.lista[i] ||= {})[n] = !S.lista[i][n]; salva(); modoGara(i); },
   parole: v => { $('#pieno').remove(); modulo('Le tue parole', [['p', 'Tre parole prima di salire', 'text', S.parole, { r: 1 }]], o => { S.parole = o.p; setTimeout(() => modoGara(v)); return ''; }); },
   dopoGara: v => { $('#pieno').remove(); fRis({ gara: v }); },
-  copia: async () => { if (await condividi(`nis28-${oggi()}.json`, 'application/json', JSON.stringify({ ...S, copia: oggi() }))) { S.copia = oggi(); fatto('Copia pronta'); } }, ripristina, ...AZIONI_CIBO, ...AZIONI_FRASI, ...AZIONI_MATTINA
+  copia: async () => { if (await condividi(`nis28-${oggi()}.json`, 'application/json', JSON.stringify({ ...S, copia: oggi() }))) { S.copia = oggi(); fatto('Copia pronta'); } }, ripristina, ...AZIONI_CIBO, ...AZIONI_GARE, ...AZIONI_FRASI, ...AZIONI_MATTINA
 };
 document.addEventListener('click', ev => {
   const d = $('#foglio'); if (ev.target === d) return chiudi();
   const b = ev.target.closest('[data-a]'); if (b) A[b.dataset.a]?.(b.dataset.v, b);
 });
 document.addEventListener('submit', ev => {
-  ev.preventDefault(); if (!F) return; const f = F;
+  ev.preventDefault(); if (ev.target.id === 'cercaF') return cercaOra(); if (!F) return; const f = F;
   try { const v = Object.fromEntries([...new FormData(ev.target)].map(([k, x]) => [k, x.trim()])); const t = f(v); chiudi(); fatto(t); if (ev.submitter?.name === '_ancora') fVecchia({ anno: v.anno, livello: v.livello }); } catch (x) { $('#err').textContent = x.message; $('#err').scrollIntoView({ block: 'center' }); }
 });
 $('#foglio').addEventListener('close', () => { if ($('#foglio').open) return; document.body.append($('#avviso')); F = null; });
@@ -450,8 +451,9 @@ async function carica() {
   const [a, b, c, d, f, h] = await Promise.all(['gare', 'risultati', 'qualifica', 'instagram', 'frasi', 'dieta'].map(g));
   D = { gare: a || D.gare, ris: b || D.ris, q: c || D.q, ig: d || D.ig, frasi: f?.frasi || D.frasi, dieta: h || D.dieta };
 }
+addEventListener('scroll', () => document.body.classList.toggle('giu', scrollY > 10), { passive: true });
 let giorno = oggi();
 document.addEventListener('visibilitychange', async () => { if (document.hidden) return; await carica(); if (giorno !== oggi()) { giorno = U.giorno = oggi(); U.mese = giorno.slice(0, 7); } if (!$('#foglio').open) disegna(); forseMattina(); });
-carica().then(() => { disegna(); forseMattina(); });
+carica().then(() => { disegna(true); forseMattina(); });
 navigator.storage?.persist?.().catch(() => { });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
