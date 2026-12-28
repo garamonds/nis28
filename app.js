@@ -54,7 +54,7 @@ const RISCALDA = ['Acqua e spuntino', 'Paracalli, nastro, magnesio', 'Riscaldame
 
 /* memoria */
 const CHIAVE = 'nis28.v1';
-const VUOTO = { v: 1, pronta: false, settimana: { giorni: [1, 2, 3, 4, 5], ora: '16:00', fine: '19:00', focus: {} }, salta: {}, eventi: [], salti: [], sessioni: {}, mattina: {}, statoGare: {}, obiettivi: [], ambizione: {}, sponsor: [], ig: [], ris: [], parole: '', lista: {}, acqua: {}, diario: {}, preferite: [], presi: {}, evita: [], frasi: [], copia: null };
+const VUOTO = { v: 1, pronta: false, settimana: { giorni: [1, 2, 3, 4, 5], ora: '16:00', fine: '19:00', focus: {} }, salta: {}, eventi: [], salti: [], sessioni: {}, mattina: {}, statoGare: {}, obiettivi: [], ambizione: {}, sponsor: [], ig: [], ris: [], parole: '', lista: {}, acqua: {}, diario: {}, preferite: [], presi: {}, completi: {}, evita: [], frasi: [], copia: null };
 let S;
 function unisci(o) {
   const s = structuredClone(VUOTO);
@@ -161,8 +161,9 @@ function vOggi() {
     const lista = (ses.salti || []).map(i => S.salti.find(x => x.id === i)).filter(Boolean);
     h += `<section class="pan"><div class="riga tra"><h3>${e(all.titolo)}</h3><span class="n" style="white-space:nowrap">${e(all.ora || '')}${all.fine ? '–' + e(all.fine) : ''}</span></div>` +
       (lista.length ? `<ul class="lista" style="margin-top:8px">${lista.map(x => `<li style="padding:12px 0"><div class="riga tra"><span>${e(x.nome)}</span><span class="fumo pic">${ATT[x.attr]}</span></div>${voti(t, x.id, ses.voti?.[x.id])}</li>`).join('')}</ul>` : `<p class="fumo pic" style="margin-top:6px">Scegli i salti di oggi: dopo ogni prova dai un voto da 1 a 10.</p>`) +
-      `<div class="bottoni">${bt('scegliSalti', lista.length ? 'Cambia salti' : 'Scegli i salti', t, 'sec')}${bt('sessione', ses.fatta ? 'Rivedi il parere' : 'Com\'è andata?', t + '|' + all.id)}</div></section>`;
-  } else h += `<p class="fumo">Nessun allenamento in programma. ${inGara ? '' : 'Recupera bene.'}</p>`;
+      `<div class="bottoni">${bt('scegliSalti', lista.length ? 'Cambia salti' : 'Scegli i salti', t, 'sec')}${bt('sessione', ses.fatta ? 'Rivedi il feedback' : 'Com\'è andata?', t + '|' + all.id)}</div></section>`;
+  } else h += `<p class="fumo">${ses.fatta ? 'Feedback di oggi salvato.' : 'Nessun allenamento in programma.'}</p><div class="bottoni">${bt('feedback', ses.fatta ? 'Rivedi il feedback' : 'Mi sono allenata: segna', t, 'sec')}</div>`;
+  const ieri = piu(t, -1); if (!S.sessioni[ieri]?.fatta && eventi(ieri).some(x => x.tipo === 'allenamento')) h += `<section class="pan" style="margin-top:12px"><div class="riga tra"><div><h3>E ieri com'è andata?</h3><p class="fumo pic">Non hai ancora segnato l'allenamento.</p></div>${bt('feedback', 'Segna', ieri, 'sec')}</div></section>`;
   const altri = ev.filter(x => x !== all); if (altri.length) h += `<ul class="lista">${altri.map(rigaEv).join('')}</ul>`;
   if (dom.length) h += capo('Prossimi allenamenti', lk('tab', 'Calendario', 'cal')) + `<ul class="lista">${dom.map(a => `<li><button class="voce" data-a="sessione" data-v="${a.data}|${a.id}"><span class="sx"><b>${dt(a.data).getDate()}</b><span>${GIORNI[dt(a.data).getDay()]}</span></span><span class="cresce"><h3>${e(a.titolo)}</h3><p class="fumo pic">${e(a.ora || '')}</p></span></button></li>`).join('')}</ul>`;
   const PG = prossime().filter(x => x.id !== inGara?.id), gg = (x, c) => { const [n, u] = manca(x); return `<span class="${c}">${n}<small>${u}</small></span>`; };
@@ -213,7 +214,8 @@ function grafico(k) {
   <p class="pic"><b class="n" style="font-size:17px">${punti(r[k])}</b> <span class="fumo">${e(r.gara)}, ${dataR(r)}${r.det?.[k] ? `. Difficoltà ${num(r.det[k].D, 1)}, esecuzione ${punti(r.det[k].E)}` : ''}</span></p>`;
 }
 function vPerf() {
-  let h = `<header class="testa"><h1>Performance</h1>${bt('risultato', ic('piu') + 'Risultato')}</header>${seg('perf', { punteggi: 'Punteggi', salti: 'Salti', storico: 'Storico' })}`;
+  let h = `<header class="testa"><h1>Performance</h1>${U.perf === 'diario' ? bt('feedback', ic('piu') + 'Segna', oggi()) : bt('risultato', ic('piu') + 'Risultato')}</header>${seg('perf', { punteggi: 'Punteggi', diario: 'Diario', salti: 'Salti', storico: 'Gare' })}`;
+  if (U.perf === 'diario') return h + vDiarioAll();
   if (U.perf === 'punteggi') {
     const pot = potenziale(), amb = ambTot();
     h += `<section style="margin-top:22px"><p class="fumo">I tuoi migliori attrezzi dell'ultimo anno, insieme</p><div class="riga" style="align-items:baseline"><span class="grosso" style="font-size:64px">${num(pot)}</span><span class="fumo">verso ${num(amb, 1)}</span></div><div class="barra"><i style="width:${Math.min(100, pot / amb * 100)}%"></i></div><div class="riga tra"><p class="fumo pic">Mancano ${num(Math.max(0, amb - pot))} punti, divisi su quattro attrezzi.</p>${lk('ambizione', 'Alza la meta')}</div></section>`;
@@ -304,14 +306,6 @@ function fEvento(tipo, x = {}) {
   ], v => { const o = { ...x, ...v, id: x.id || nid() }; S.eventi = [...S.eventi.filter(y => y.id !== o.id), o]; U.giorno = o.data; U.mese = o.data.slice(0, 7); return 'Salvato'; },
   nuovo ? '' : `<div class="bottoni">${bt('ics', 'Metti nel calendario iPhone', x.id, 'sec')}${bt('togli', 'Elimina', 'eventi|' + x.id, 'male')}</div>`);
 }
-function fSessione(d, id) {
-  const s = S.sessioni[d] || {}, x = eventi(d).find(y => y.id === id), L = (s.salti || []).map(i => S.salti.find(y => y.id === i)).filter(Boolean);
-  if (!x) return;
-  modulo(lunga(d), [['carico', 'Quanto è stato duro', 'select', s.carico || '', { '': 'Scegli', 1: 'Leggero', 2: 'Facile', 3: 'Medio', 4: 'Duro', 5: 'Durissimo' }], ['bene', 'Una cosa andata bene', 'text', s.bene || '', { p: 'Anche piccola' }], ['parere', 'Com\'è andata', 'testo', s.parere || ''], ['coach', 'Cosa ha detto la tua allenatrice', 'testo', s.coach || '']],
-    v => { S.sessioni[d] = { ...S.sessioni[d], ...v, carico: +v.carico || 0, fatta: !!(v.carico || v.bene || v.parere || v.coach) }; return 'Allenamento salvato'; },
-    `<h3 style="margin-top:26px">Salti e voti</h3>${L.map(y => `<div style="margin-top:14px"><div class="riga tra"><span>${e(y.nome)}</span><span class="fumo pic">${ATT[y.attr]}</span></div>${voti(d, y.id, s.voti?.[y.id])}</div>`).join('') || '<p class="fumo pic">Nessun salto scelto per questo giorno.</p>'}
-    <div class="bottoni">${bt('scegliSalti', 'Salti', d, 'sec')}${x.fisso ? bt('sposta', 'Orario', d, 'sec') + bt('salta', 'Non vado', d, 'male') : bt('evento', 'Cambia orario', id, 'sec')}</div>`);
-}
 function fScegli(d) {
   const s = S.sessioni[d]?.salti || [];
   foglio('Salti del giorno', S.salti.length ? Object.keys(ATT).map(k => { const l = S.salti.filter(x => x.attr === k); return l.length ? `<h3 style="margin:18px 0 10px">${ATT[k]}</h3><div class="chips">${l.map(x => `<button class="chip" aria-pressed="${s.includes(x.id)}" data-a="metti" data-v="${d}|${x.id}">${e(x.nome)}</button>`).join('')}</div>` : ''; }).join('') + `<div class="bottoni">${bt('nuovoSalto', 'Nuovo salto', U.attr, 'sec')}${bt('chiudi', 'Fatto')}</div>` : `<p class="fumo">Prima crea i tuoi salti: quelli di gara e quelli in costruzione.</p><div class="bottoni">${bt('vaiSalti', 'Crea i salti')}</div>`);
@@ -320,7 +314,7 @@ function fSalto(x = {}) {
   const v = x.id ? storiaVoti(x.id) : [];
   modulo(x.id ? e(x.nome) : 'Nuovo salto', [['nome', 'Nome', 'text', x.nome || '', { r: 1 }], ['attr', 'Attrezzo', 'select', x.attr || U.attr, ATT], ['stato', 'A che punto è', 'select', x.stato || 'costruzione', { gara: 'In gara', costruzione: 'In costruzione', sogno: 'Da imparare' }], ['D', 'Valore di difficoltà', 'num', x.D || '', { p: 'Per esempio 0,4' }], ['come', 'Com\'è adesso', 'testo', x.come || ''], ['deve', 'Come deve diventare', 'testo', x.deve || '']],
     o => { o.D = nv(o.D, 0, 7); const n = { ...x, ...o, id: x.id || nid() }; S.salti = x.id ? S.salti.map(y => y.id === x.id ? n : y) : [...S.salti, n]; U.attr = n.attr; return 'Salto salvato'; },
-    x.id ? `${v.length ? `<h3 style="margin-top:24px">Ultimi voti</h3><p class="n" style="font-size:20px;margin-top:6px">${v.slice(-10).map(p => p[1]).join('  ')}</p>` : ''}<div class="bottoni">${bt('togli', 'Elimina', 'salti|' + x.id, 'male')}</div>` : '');
+    x.id ? `${riuscita(x.id)[1] ? `<h3 style="margin-top:24px">Riuscita, 30 giorni</h3><p class="n" style="font-size:20px;margin-top:6px">${riuscita(x.id)[0]} su ${riuscita(x.id)[1]}</p>` : ''}${v.length ? `<h3 style="margin-top:24px">Ultimi voti</h3><p class="n" style="font-size:20px;margin-top:6px">${v.slice(-10).map(p => p[1]).join('  ')}</p>` : ''}<div class="bottoni">${bt('togli', 'Elimina', 'salti|' + x.id, 'male')}</div>` : '');
 }
 function fGara(id) {
   const g = gareTutte().find(x => x.id === id) || D.gare.gare.filter(x => x.id === id).map(x => ({ ...x, stato: S.statoGare[id] || x.stato }))[0]; if (!g) return;
@@ -408,9 +402,9 @@ const A = {
   giorno: v => { U.giorno = v; U.mese = v.slice(0, 7); disegna(); }, mese: v => { const [a, m] = U.mese.split('-').map(Number); U.mese = iso(new Date(a, m - 1 + +v, 1, 12)).slice(0, 7); disegna(); },
   filtro: v => { U.filtri = U.filtri.includes(v) ? U.filtri.filter(x => x !== v) : [...U.filtri, v]; disegna(); },
   punto: (v, b) => { U.punto[b.dataset.k] = +v; disegna(); }, tabella: () => { U.tabella = !U.tabella; disegna(); },
-  nuovo: v => fEvento(v), evento: v => { const x = S.eventi.find(y => y.id === v); if (x) fEvento(x.tipo, x); }, sessione: v => fSessione(...v.split('|')), scegliSalti: v => fScegli(v),
+  nuovo: v => fEvento(v), evento: v => { const x = S.eventi.find(y => y.id === v); if (x) fEvento(x.tipo, x); }, sessione: v => fFeedback(...v.split('|')), scegliSalti: v => fScegli(v),
   metti: v => { const [d, i] = v.split('|'), s = S.sessioni[d] ||= {}; s.salti = (s.salti || []).includes(i) ? s.salti.filter(x => x !== i) : [...(s.salti || []), i]; fatto(); fScegli(d); },
-  voto: (v, b) => { const [d, i, n] = v.split('|'), s = S.sessioni[d] ||= {}; s.voti ||= {}; if (s.voti[i] === +n) delete s.voti[i]; else s.voti[i] = +n; const inF = b.closest('dialog'); if (inF) b.closest('.voti').outerHTML = voti(d, i, s.voti[i]); fatto(); },
+  voto: (v, b) => { const [d, i, n] = v.split('|'), s = S.sessioni[d] ||= {}; s.voti ||= {}; if (s.voti[i] === +n) delete s.voti[i]; else s.voti[i] = +n; s.fatta = conFeedback(s); const inF = b.closest('dialog'); if (inF) b.closest('.voti').outerHTML = voti(d, i, s.voti[i]); fatto(); },
   salta: v => { S.salta[v] = true; chiudi(); fatto('Giorno saltato'); },
   sposta: d => { const x = eventi(d).find(y => y.fisso); chiudi(); if (!x) return; fEvento('allenamento', { titolo: x.titolo, data: d, ora: x.ora, fine: x.fine }); const ok = F; F = v => { const r = ok(v); S.salta[d] = true; return r; }; },
   nuovoSalto: v => { U.attr = v || U.attr; fSalto(); }, salto: v => fSalto(S.salti.find(x => x.id === v)), vaiSalti: () => { chiudi(); U.tab = 'perf'; U.perf = 'salti'; disegna(true); },
@@ -422,19 +416,19 @@ const A = {
   raggiunto: v => { S.obiettivi.find(o => o.id === v).fatto = oggi(); fatto('Raggiunto. Brava, Nis.'); },
   ambizione: () => modulo('Alza la meta', Object.entries(ATT).map(([k, t]) => [k, t, 'num', ambizione(k), { r: 1 }]), v => { for (const k in ATT) S.ambizione[k] = nv(v[k], 8, 17); return `Nuova meta: ${num(ambTot(), 1)}`; }, `<p class="fumo pic" style="margin-top:14px">${e(D.q?.ambizione?.spiega || '')}</p>`),
   come: () => foglio('Come si calcola', `<p>È una stima dell'app, non un dato ufficiale. Somma i tuoi migliori quattro attrezzi dell'ultimo anno e guarda quanto spesso un punteggio così supererebbe la linea da battere, lasciando 2,2 punti di incertezza.</p><p style="margin-top:14px"><b>Per LA28:</b> da ${num(D.q.africa.bassa, 3)} a ${num(D.q.africa.alta, 3)}. ${e(D.q.africa.spiega)}</p><p style="margin-top:14px"><b>Per i Mondiali:</b> da ${num(D.q.mondiali.bassa, 3)} a ${num(D.q.mondiali.alta, 3)}. ${e(D.q.mondiali.spiega)}</p><p class="nota" style="margin-top:16px">Si muove da sola quando arriva un risultato nuovo. Le regole di qualifica sono quelle della federazione internazionale.</p>`),
-  vecchia: () => fVecchia(), acqua: () => { S.acqua[oggi()] = (S.acqua[oggi()] || 0) + 1; fatto(); }, settimana: () => fSettimana(),
+  vecchia: () => fVecchia(), acqua: v => { const d = v || oggi(); S.acqua[d] = (S.acqua[d] || 0) + 1; fatto(); }, settimana: () => fSettimana(),
   nuovoSponsor: () => fSponsor(), sponsor: v => fSponsor(S.sponsor.find(x => x.id === v)),
   nuovaConsegna: v => modulo('Da consegnare', [['cosa', 'Che cosa', 'text', '', { r: 1, p: 'Per esempio: un reel in palestra' }], ['data', 'Entro il', 'date', '', { r: 1 }]], o => { (S.sponsor.find(x => x.id === v).consegne ||= []).push({ ...o, id: nid(), fatto: false }); return 'Aggiunto al calendario'; }),
   consegna: (v, b) => { const [s, c] = v.split('|'), x = S.sponsor.find(y => y.id === s), k = x.consegne.find(y => y.id === c); k.fatto = !k.fatto; const inF = b.closest('dialog'); fatto(k.fatto ? 'Consegnato' : ''); if (inF) fSponsor(x); },
   igNuovo: () => modulo('Aggiorna Instagram', [['data', 'Giorno', 'date', oggi(), { r: 1 }], ['follower', 'Follower', 'num', '', { r: 1 }], ['copertura', 'Copertura degli ultimi 30 giorni', 'num', '', { p: 'La trovi negli Insight' }]], v => { S.ig = [...S.ig.filter(x => x.data !== v.data), { data: v.data, follower: nv(v.follower.replace(/\./g, ''), 0, 1e9), copertura: nv(v.copertura.replace(/\./g, ''), 0, 1e10) }]; return 'Instagram aggiornato'; }),
   igPost: () => foglio('Ultimi post', `<ul class="lista">${D.ig.post.map(p => `<li style="padding:13px 0"><h3>${e(p.titolo)}</h3><p class="fumo pic">${corta(p.data)}, ${p.like.toLocaleString('it-IT', { useGrouping: 'always' })} mi piace, ${p.commenti} commenti${p.visual ? `, ${p.visual.toLocaleString('it-IT', { useGrouping: 'always' })} visualizzazioni` : ''}</p></li>`).join('')}</ul>`),
   igPro: () => foglio('Account professionale', `<p>Gratis, due minuti. Ti fa vedere copertura, salvataggi e chi ti segue: è quello che chiedono gli sponsor.</p><ol style="padding-left:20px;margin-top:14px"><li>Apri il tuo profilo e tocca le tre righe in alto.</li><li>Cerca “Tipo di account e strumenti”.</li><li>Tocca “Passa a un account professionale”.</li><li>Scegli la categoria Atleta e poi Creator.</li></ol><p style="margin-top:14px">Poi torna qui e tocca Aggiorna per segnare la copertura.</p>`),
-  togli: v => { const [k, i] = v.split('|'); if (!confirm('Eliminare per sempre?')) return; S[k] = S[k].filter(x => x.id !== i); if (k === 'salti') Object.values(S.sessioni).forEach(s => { s.salti = s.salti?.filter(x => x !== i); if (s.voti) delete s.voti[i]; }); chiudi(); fatto('Eliminato'); },
+  togli: v => { const [k, i] = v.split('|'); if (!confirm('Eliminare per sempre?')) return; S[k] = S[k].filter(x => x.id !== i); if (k === 'salti') Object.values(S.sessioni).forEach(s => { s.salti = s.salti?.filter(x => x !== i); ['voti', 'prove', 'note'].forEach(c => { if (s[c]) delete s[c][i]; }); }); chiudi(); fatto('Eliminato'); },
   tog: (v, b) => b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'), ics,
   modogara: v => modoGara(v), fineGara: () => $('#pieno').remove(), riscalda: v => { const [i, n] = v.split('|'); (S.lista[i] ||= {})[n] = !S.lista[i][n]; salva(); modoGara(i); },
   parole: v => { $('#pieno').remove(); modulo('Le tue parole', [['p', 'Tre parole prima di salire', 'text', S.parole, { r: 1 }]], o => { S.parole = o.p; setTimeout(() => modoGara(v)); return ''; }); },
   dopoGara: v => { $('#pieno').remove(); fRis({ gara: v }); },
-  copia: async () => { if (await condividi(`nis28-${oggi()}.json`, 'application/json', JSON.stringify({ ...S, copia: oggi() }))) { S.copia = oggi(); fatto('Copia pronta'); } }, ripristina, ...AZIONI_CIBO, ...AZIONI_GARE, ...AZIONI_FRASI, ...AZIONI_MATTINA
+  copia: async () => { if (await condividi(`nis28-${oggi()}.json`, 'application/json', JSON.stringify({ ...S, copia: oggi() }))) { S.copia = oggi(); fatto('Copia pronta'); } }, ripristina, ...AZIONI_CIBO, ...AZIONI_GARE, ...AZIONI_ALL, ...AZIONI_FRASI, ...AZIONI_MATTINA
 };
 document.addEventListener('click', ev => {
   const d = $('#foglio'); if (ev.target === d) return chiudi();

@@ -161,3 +161,9 @@ summary{min-height:44px;display:flex;align-items:center;color:var(--ghiaccio);fo
 .gara h1{font-size:40px}.parole{font:700 31px/1.15 var(--num);overflow-wrap:anywhere}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (max-width:389px){.maglie.grandi .stemma{width:58px;height:58px;border-radius:16px}}
+/* diario preciso */
+.passi3{margin-top:12px}.passo{display:flex;align-items:center;justify-content:space-between;padding:4px 0}.passo b{font-size:24px;min-width:44px;text-align:center}.passo button{width:52px;height:44px;border-radius:12px;background:rgba(143,185,255,.14);text-align:center;font-size:22px;line-height:1}
+.passo button:active{background:var(--blu)}.taglia{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:3px}.chip.pronta{border-color:var(--ghiaccio)}.chip .ic{width:18px;height:18px}
+.cinque button{font-size:12.5px;line-height:1.15;padding:4px 2px}.riga>input{flex:1;min-width:0}
+.cibi li{display:grid;grid-template-columns:1fr 96px 44px;gap:8px;align-items:center;padding:8px 0}.chips.scorri.nel{margin:0 -20px;padding:2px 20px}.cibo{display:flex;gap:8px;justify-content:space-between;margin-top:3px}.tacche i.tutto{width:18px;background:var(--ok);border-radius:3px}
+.chiudi:disabled{opacity:.3}

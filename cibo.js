@@ -1,7 +1,7 @@
 'use strict';
 /* Cibo: diario di cosa mangia, ricette, dieta (dati/dieta.json). Niente calorie, peso o voti. */
 const EVITA = { uova: 'Uova', latte: 'Latticini', noci: 'Frutta secca', pesce: 'Pesce', carne: 'Carne' };
-const PASTI = { colazione: 'Colazione', pranzo: 'Pranzo', cena: 'Cena', altro: 'Altro' };
+const PASTI = { colazione: 'Colazione', pranzo: 'Pranzo', cena: 'Cena', altro: 'Spuntino o altro' };
 const DOPO = { '': 'Non lo so ancora', piena: 'Piena di energia', normale: 'Normale', scarica: 'Scarica' };
 const CATEG = { tutte: 'Tutte', colazione: 'Colazione', piatto: 'Piatti', zuppa: 'Zuppe', insalata: 'Insalate', dolce: 'Dolci' };
 /* [nome, categoria, minuti, contiene, ingredienti, passi] */
@@ -47,14 +47,15 @@ const notaEnergia = () => energiaBassa() ? `<p class="nota" style="margin-top:14
 function vCibo() {
   let h = `<header class="testa"><h1>Alimentazione</h1>${U.cibo === 'diario' ? bt('mangiato', ic('piu') + 'Segna', U.pasto) : ''}</header>${seg('cibo', { diario: 'Diario', ricette: 'Ricette', piano: 'La mia dieta' })}`;
   if (U.cibo === 'diario') {
-    const G = ultimi(7); if (!G.includes(U.pasto)) U.pasto = oggi(); const d = U.pasto, L = diario(d);
+    const d = U.pasto > oggi() ? (U.pasto = oggi()) : U.pasto, fine = piu(oggi(), -7 * Math.floor(fra(d, oggi()) / 7)), G = Array.from({ length: 7 }, (_, i) => piu(fine, i - 6)), L = diario(d), acq = S.acqua[d] || 0, prs = Object.keys(S.presi[d] || {}).length;
     const rec = [...new Set(ultimi(14).reverse().flatMap(x => diario(x).map(y => y.cosa)))].slice(0, 6);
-    h += `<div class="settecibo">${G.map(x => { const n = Math.min(4, diario(x).length); return `<button aria-pressed="${x === d}" data-a="pasto" data-v="${x}" aria-label="${lunga(x)}, ${n} pasti segnati"><span class="fumo pic">${GIORNI[dt(x).getDay()]}</span><b class="n">${dt(x).getDate()}</b><span class="tacche">${'<i></i>'.repeat(n)}</span></button>`; }).join('')}</div>
-    <h2>${d === oggi() ? 'Oggi hai mangiato' : lunga(d)}</h2>${L.length ? `<ol class="pasti">${L.map(x => `<li><button class="riga" style="width:100%;gap:14px" data-a="modPasto" data-v="${d}|${x.id}"><span class="n">${e(x.ora || '–')}</span><span class="cresce"><span class="fumo pic">${PASTI[x.pasto]}${x.dopo ? ', dopo: ' + DOPO[x.dopo].toLowerCase() : ''}</span><h3>${e(x.cosa)}</h3>${x.nota ? `<span class="fumo pic">${e(x.nota)}</span>` : ''}</span></button></li>`).join('')}</ol>` : `<p class="fumo">Ancora niente. Bastano due parole: “uova e avocado”.</p>`}
+    h += `<div class="riga tra" style="margin-top:16px"><button class="chiudi" data-a="setteCibo" data-v="-7" aria-label="Settimana prima">${ic('su')}</button><b>${fmt(G[0], { day: 'numeric', month: 'short' })} – ${fmt(G[6], { day: 'numeric', month: 'short' })}</b><button class="chiudi" data-a="setteCibo" data-v="7" aria-label="Settimana dopo" ${fine === oggi() ? 'disabled' : ''}>${ic('giu')}</button></div><div class="settecibo" style="margin-top:12px">${G.map(x => { const n = Math.min(4, diario(x).length); return `<button aria-pressed="${x === d}" data-a="pasto" data-v="${x}" aria-label="${lunga(x)}, ${n} pasti segnati${S.completi[x] ? ', giornata completa' : ''}"><span class="fumo pic">${GIORNI[dt(x).getDay()]}</span><b class="n">${dt(x).getDate()}</b><span class="tacche">${S.completi[x] ? '<i class="tutto"></i>' : '<i></i>'.repeat(n)}</span></button>`; }).join('')}</div>
+    <h2>${d === oggi() ? 'Oggi hai mangiato' : lunga(d)}</h2>${L.length ? `<ol class="pasti">${L.map(x => `<li><button class="riga" style="width:100%;gap:14px" data-a="modPasto" data-v="${d}|${x.id}"><span class="n">${e(x.ora || '–')}</span><span class="cresce"><span class="fumo pic">${PASTI[x.pasto]}${x.dopo ? ', dopo: ' + DOPO[x.dopo].toLowerCase() : ''}</span>${cibiDi(x).map(c => `<span class="cibo"><b>${e(c.nome)}</b>${c.q ? `<span class="fumo">${e(c.q)}</span>` : ''}</span>`).join('')}${x.nota ? `<span class="fumo pic">${e(x.nota)}</span>` : ''}</span></button></li>`).join('')}</ol>` : `<p class="fumo">Ancora niente. Tocca Segna e aggiungi una cosa alla volta.</p>`}
+    ${L.length ? `<div class="riga" style="margin-bottom:8px">${spunta(S.completi[d], 'completo', d, 'Ho segnato tutto quello che ho mangiato')}<span>${S.completi[d] ? 'Giornata completa: c\'è tutto' : 'Ho segnato tutto quello che ho mangiato'}</span></div>` : ''}
     ${rec.length ? `<h3 style="margin:22px 0 10px">Di nuovo questo</h3><div class="chips">${rec.map(x => `<button class="chip" style="max-width:100%;overflow:hidden" data-a="ripeti" data-v="${e(x)}">${ic('piu')}<span style="overflow:hidden;text-overflow:ellipsis">${e(x)}</span></button>`).join('')}</div>` : ''}
-    ${integratoriOggi()}${notaEnergia()}
-    <section class="pan" style="margin-top:24px"><div class="riga tra"><div><h3>Acqua di oggi</h3><p class="fumo pic">Un po' alla volta, tutto il giorno.</p></div><span class="grosso" aria-label="${S.acqua[oggi()] || 0} bicchieri">${S.acqua[oggi()] || 0}</span></div><div class="bottoni">${bt('acquaMeno', 'Togli', '', 'sec')}${bt('acqua', 'Un bicchiere')}</div></section>
-    <div class="bottoni">${bt('mandaDiario', 'Manda la settimana', '', 'sec')}</div><p class="fumo pic" style="margin-top:8px">Un testo con i tuoi pasti, per chi segue la tua alimentazione.</p>`;
+    ${d === oggi() ? integratoriOggi() + notaEnergia() : `<p class="fumo" style="margin-top:20px">Integratori presi quel giorno: ${prs}.</p>`}
+    <section class="pan" style="margin-top:24px"><div class="riga tra"><div><h3>${d === oggi() ? 'Acqua di oggi' : 'Acqua di quel giorno'}</h3><p class="fumo pic">Un po' alla volta, tutto il giorno.</p></div><span class="grosso" aria-label="${acq} bicchieri">${acq}</span></div><div class="bottoni">${bt('acquaMeno', 'Togli', d, 'sec')}${bt('acqua', 'Un bicchiere', d)}</div></section>
+    <div class="bottoni">${bt('mandaDiario', 'Manda la settimana', '', 'sec')}</div><p class="fumo pic" style="margin-top:8px">Un testo con i pasti dei 7 giorni qui sopra, per chi segue la tua alimentazione.</p>`;
   } else if (U.cibo === 'ricette') {
     const L = ricetteOk(), og = ricettaDi(oggi()), F = U.cat, V = L.filter(r => F === 'tutte' || (F === 'mie' ? S.preferite.includes(r.nome) : r.cat === F));
     if (og) h += `<button class="pan forte" style="width:100%;margin-top:16px" data-a="ricetta" data-v="${og.i}"><span class="pic">La ricetta di oggi</span><h2 style="margin:4px 0 6px">${e(og.nome)}</h2><span class="pic">${og.min} minuti</span></button>`;
@@ -71,9 +72,22 @@ function vCibo() {
   }
   return h;
 }
+/* un pasto e una lista di cibi, ognuno con la sua quantita scritta come viene: niente bilancia ne calorie */
+const BP = { cibi: [] };
+const BASE_CIBI = ['Uova', 'Avocado', 'Pollo', 'Pesce', 'Carne', 'Yogurt greco', 'Broccoli', 'Spinaci', 'Zucchine', 'Melanzane', 'Insalata', 'Brodo', 'Fragole', 'Mandorle', 'Noci', 'Olio d\'oliva'];
+const scriviCibi = L => L.map(x => x.q ? `${x.nome} (${x.q})` : x.nome).join(', ');
+const cibiDi = x => x.cibi?.length ? x.cibi.map(y => ({ ...y })) : x.cosa ? [{ nome: x.cosa, q: '' }] : [];
+function abituali() { const n = {}; ultimi(30).forEach(d => (S.diario[d] || []).forEach(p => (p.cibi || []).forEach(c => { n[c.nome] = (n[c.nome] || 0) + 1; }))); return [...new Set([...Object.keys(n).sort((a, b) => n[b] - n[a]).slice(0, 10), ...BASE_CIBI])].filter(x => !BP.cibi.some(c => c.nome.toLowerCase() === x.toLowerCase())).slice(0, 18); }
+const righeCibi = () => `${BP.cibi.length ? `<ul class="lista cibi">${BP.cibi.map((c, i) => `<li><input type="text" data-cibo="${i}|nome" maxlength="160" autocomplete="off" aria-label="Cibo" value="${e(c.nome)}"><input type="text" data-cibo="${i}|q" maxlength="40" autocomplete="off" aria-label="Quanto" placeholder="Quanto" value="${e(c.q)}"><button type="button" class="chiudi" data-a="viaCibo" data-v="${i}" aria-label="Togli ${e(c.nome)}">${ic('x')}</button></li>`).join('')}</ul>` : ''}
+  <div class="riga" style="margin-top:10px"><input type="text" id="ciboNuovo" maxlength="160" autocomplete="off" aria-label="Scrivi un cibo" placeholder="${BP.cibi.length ? 'E poi?' : 'Per esempio: uova'}"><button type="button" class="bt sec" data-a="metteCibo" data-v="">Aggiungi</button></div>
+  <div class="chips scorri nel" style="margin-top:12px">${abituali().map(x => `<button type="button" class="chip" data-a="metteCibo" data-v="${e(x)}">${ic('piu')}${e(x)}</button>`).join('')}</div>`;
+function metteCibo(v) { const i = $('#ciboNuovo'), n = (v || i.value).trim(); if (!n) return i.focus(); BP.cibi.push({ nome: n, q: '' }); const resto = v ? i.value : ''; $('#cibi').innerHTML = righeCibi(); $('#ciboNuovo').value = resto; }
+document.addEventListener('input', ev => { const c = ev.target.dataset?.cibo; if (c) { const [i, k] = c.split('|'); BP.cibi[i][k] = ev.target.value; } });
+document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.id === 'ciboNuovo' && ev.target.value.trim()) { ev.preventDefault(); metteCibo(''); $('#ciboNuovo').focus(); } });
 function fPasto(d, x = {}) {
-  modulo(x.id ? 'Modifica pasto' : 'Cosa hai mangiato', [['cosa', 'Che cosa', 'testo', x.cosa || '', { r: 1 }], ['pasto', 'Quando', 'select', x.pasto || (d === oggi() ? pastoOra() : 'pranzo'), PASTI], ['ora', 'Ora', 'time', x.ora ?? (d === oggi() ? adesso() : '')], ['dopo', 'Come ti sei sentita dopo', 'select', x.dopo || '', DOPO], ['nota', 'Note', 'text', x.nota || '']],
-    v => { if (!v.cosa) throw Error('Scrivi cosa hai mangiato.'); const o = { ...x, ...v, id: x.id || nid() }; S.diario[d] = [...(S.diario[d] || []).filter(y => y.id !== o.id), o]; return 'Segnato'; },
+  BP.cibi = cibiDi(x);
+  modulo(x.id ? 'Modifica pasto' : 'Cosa hai mangiato', [['', `<p class="fumo" style="margin-top:2px">${lunga(d)}</p><div class="campo"><span>Tutto quello che c'era, con la quantità se la sai</span><div id="cibi">${righeCibi()}</div></div>`, 'html'], ['pasto', 'Che pasto era', 'select', x.pasto || (d === oggi() ? pastoOra() : 'pranzo'), PASTI], ['ora', 'Ora', 'time', x.ora ?? (d === oggi() ? adesso() : '')], ['dopo', 'Come ti sei sentita dopo', 'select', x.dopo || '', DOPO], ['nota', 'Note', 'text', x.nota || '', { p: 'Fame, voglie, gonfiore, dove eri' }]],
+    v => { const ult = $('#ciboNuovo').value.trim(); if (ult) { BP.cibi.push({ nome: ult, q: '' }); $('#ciboNuovo').value = ''; } const cibi = BP.cibi.map(c => ({ nome: c.nome.trim(), q: c.q.trim() })).filter(c => c.nome); if (!cibi.length) throw Error('Scrivi almeno una cosa che hai mangiato.'); const o = { ...x, ...v, cibi, cosa: scriviCibi(cibi), id: x.id || nid() }; S.diario[d] = [...(S.diario[d] || []).filter(y => y.id !== o.id), o]; U.pasto = d; return 'Segnato'; },
     x.id ? `<div class="bottoni">${bt('togliPasto', 'Elimina', d + '|' + x.id, 'male')}</div>` : '');
 }
 function fRicetta(i) {
@@ -83,15 +97,16 @@ function fRicetta(i) {
 const AZIONI_CIBO = {
   pasto: v => { U.pasto = v; disegna(); }, mangiato: v => fPasto(v || oggi()), modPasto: v => { const [d, i] = v.split('|'); fPasto(d, S.diario[d].find(x => x.id === i)); },
   togliPasto: v => { const [d, i] = v.split('|'); S.diario[d] = S.diario[d].filter(x => x.id !== i); if (!S.diario[d].length) delete S.diario[d]; chiudi(); fatto('Eliminato'); },
-  ripeti: v => { const d = U.pasto; (S.diario[d] ||= []).push({ id: nid(), cosa: v, pasto: d === oggi() ? pastoOra() : 'altro', ora: d === oggi() ? adesso() : '', dopo: '', nota: '' }); fatto('Segnato'); },
+  ripeti: v => { const d = U.pasto, p = Object.values(S.diario).flat().find(x => x.cosa === v); (S.diario[d] ||= []).push({ id: nid(), cosa: v, cibi: cibiDi(p || { cosa: v }), pasto: d === oggi() ? pastoOra() : 'altro', ora: d === oggi() ? adesso() : '', dopo: '', nota: '' }); fatto('Segnato'); },
   ricetta: v => fRicetta(+v), preferita: v => { const n = RICETTE[v].nome; S.preferite = S.preferite.includes(n) ? S.preferite.filter(x => x !== n) : [...S.preferite, n]; fatto(); fRicetta(+v); },
-  mangiata: v => { const r = RICETTE[v]; (S.diario[oggi()] ||= []).push({ id: nid(), cosa: r.nome, pasto: pastoOra(), ora: adesso(), dopo: '', nota: '' }); chiudi(); fatto('Segnata nel diario di oggi'); },
+  mangiata: v => { const r = RICETTE[v]; (S.diario[oggi()] ||= []).push({ id: nid(), cosa: r.nome, cibi: [{ nome: r.nome, q: '' }], pasto: pastoOra(), ora: adesso(), dopo: '', nota: '' }); chiudi(); fatto('Segnata nel diario di oggi'); },
   evita: v => { S.evita = S.evita.includes(v) ? S.evita.filter(x => x !== v) : [...S.evita, v]; fatto(); },
-  acquaMeno: () => { S.acqua[oggi()] = Math.max(0, (S.acqua[oggi()] || 0) - 1); fatto(); }, borsa: v => { (S.lista.borsa ||= {})[v] = !S.lista.borsa[v]; fatto(); },
+  acquaMeno: v => { const d = v || oggi(); S.acqua[d] = Math.max(0, (S.acqua[d] || 0) - 1); fatto(); }, metteCibo: v => metteCibo(v), viaCibo: v => { BP.cibi.splice(+v, 1); const r = $('#ciboNuovo').value; $('#cibi').innerHTML = righeCibi(); $('#ciboNuovo').value = r; },
+  setteCibo: v => { const n = piu(U.pasto, +v); U.pasto = n > oggi() ? oggi() : n; disegna(); }, completo: v => { if (S.completi[v]) delete S.completi[v]; else S.completi[v] = true; fatto(); }, borsa: v => { (S.lista.borsa ||= {})[v] = !S.lista.borsa[v]; fatto(); },
   preso: v => { const x = D.dieta.integratori[v], k = chiaveInt(x), d = presoIl(x); if (d && d !== oggi() && !confirm('Questa è settimanale e l\'hai già segnata. Vuoi togliere il segno?')) return; if (d) delete S.presi[d][k]; else (S.presi[oggi()] ||= {})[k] = true; fatto(); },
   mandaDiario: async () => {
-    const t = ultimi(7).filter(d => diario(d).length).map(d => `${lunga(d)}\n${diario(d).map(x => `- ${x.ora ? x.ora + ' ' : ''}${PASTI[x.pasto]}: ${x.cosa}${x.dopo ? ` (dopo: ${DOPO[x.dopo].toLowerCase()})` : ''}`).join('\n')}`).join('\n\n'); if (!t) return avviso('Questa settimana non hai ancora segnato pasti');
-    try { if (navigator.share) await navigator.share({ text: t }); else { await navigator.clipboard.writeText(t); avviso('Settimana copiata'); } } catch (x) { if (x.name !== 'AbortError') avviso('Non riesco a mandarla da qui'); }
+    const fine = piu(oggi(), -7 * Math.floor(fra(U.pasto, oggi()) / 7)), t = Array.from({ length: 7 }, (_, i) => piu(fine, i - 6)).filter(d => diario(d).length).map(d => `${lunga(d)}\n${diario(d).map(x => `- ${x.ora ? x.ora + ' ' : ''}${PASTI[x.pasto]}: ${x.cosa}${x.dopo ? ` (dopo: ${DOPO[x.dopo].toLowerCase()})` : ''}${x.nota ? `. ${x.nota}` : ''}`).join('\n')}${S.acqua[d] ? `\n- Acqua: ${S.acqua[d]} ${S.acqua[d] === 1 ? 'bicchiere' : 'bicchieri'}` : ''}`).join('\n\n'); if (!t) return avviso('In questi 7 giorni non ci sono pasti segnati');
+    await mandaTesto(t);
   }
 };
 /* integratori: quelli settimanali restano segnati per sette giorni, cosi non si prendono due volte */
